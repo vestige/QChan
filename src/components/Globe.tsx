@@ -1,60 +1,127 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import {
-  buildModuleUrl,
-  Cartesian3,
-  ClockRange,
-  Color,
-  CzmlDataSource,
-  EllipsoidTerrainProvider,
-  Ion,
-  JulianDate,
-  TileMapServiceImageryProvider,
-  Viewer
+  ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3, ClockRange, Color,
+  ColorMaterialProperty, ConstantProperty, CzmlDataSource, Ellipsoid, EllipsoidTerrainProvider, Entity, Ion,
+  JulianDate, ReferenceFrame, ScreenSpaceEventHandler, ScreenSpaceEventType,
+  TileMapServiceImageryProvider, Viewer
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
+import { ecefToGeodetic } from "../lib/coordinates";
 import { dataUrl } from "../lib/data";
+import { satelliteInfo, type SatelliteSnapshot } from "../types/satellite";
+import type { LayerState } from "./LayerControls";
 
-interface GlobeProps {
-  onReady: () => void;
-  onError: (message: string) => void;
+export interface GlobeHandle {
+  setPlaying: (playing: boolean) => void;
+  setSpeed: (speed: number) => void;
+  goToStart: () => void;
+  goToNow: () => void;
+  resetCamera: () => void;
+  flyToSelected: () => void;
 }
 
-export function Globe({ onReady, onError }: GlobeProps) {
+interface GlobeProps {
+  satelliteIds: string[];
+  selectedId: string | null;
+  hiddenIds: Set<string>;
+  layers: LayerState;
+  sampleIntervalSeconds: number;
+  onReady: () => void;
+  onError: (message: string) => void;
+  onSelect: (id: string) => void;
+  onSnapshot: (snapshot: SatelliteSnapshot | null) => void;
+  onTimeChange: (time: Date, playing: boolean, speed: number) => void;
+}
+
+interface SatelliteEntities {
+  orbit: Entity[];
+  groundTracks: Entity[];
+  subpoint?: Entity;
+  connector?: Entity;
+}
+
+const CAMERA_DESTINATION = Cartesian3.fromDegrees(138, 32, 90_000_000);
+
+function entitySatelliteId(entity: Entity, time: JulianDate): string | undefined {
+  return entity.properties?.satelliteId?.getValue(time) as string | undefined;
+}
+
+function activeEntity(entities: Entity[], time: JulianDate): Entity | undefined {
+  return entities.find((entity) => entity.availability?.contains(time) && entity.position?.getValue(time));
+}
+
+function satellitePosition(entities: Entity[], time: JulianDate, result?: Cartesian3): Cartesian3 | undefined {
+  return activeEntity(entities, time)?.position?.getValue(time, result);
+}
+
+function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set<string>, layers: LayerState): void {
+  for (const [id, group] of groups) {
+    const visible = !hiddenIds.has(id);
+    for (const entity of group.orbit) {
+      if (entity.point) entity.point.show = new ConstantProperty(visible);
+      if (entity.label) entity.label.show = new ConstantProperty(visible);
+      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits);
+    }
+    for (const entity of group.groundTracks) entity.show = visible && layers.groundTracks;
+    if (group.subpoint) group.subpoint.show = visible && layers.subpoints;
+    if (group.connector) group.connector.show = visible && layers.connectors;
+  }
+}
+
+export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
+  const { satelliteIds, selectedId, hiddenIds, layers, sampleIntervalSeconds } = props;
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<Viewer | null>(null);
+  const entitiesRef = useRef(new Map<string, SatelliteEntities>());
+  const selectedRef = useRef(selectedId);
+  const callbacksRef = useRef(props);
+  selectedRef.current = selectedId;
+  callbacksRef.current = props;
+
+  useImperativeHandle(ref, () => ({
+    setPlaying(playing) { if (viewerRef.current) viewerRef.current.clock.shouldAnimate = playing; },
+    setSpeed(speed) { if (viewerRef.current) viewerRef.current.clock.multiplier = speed; },
+    goToStart() {
+      const viewer = viewerRef.current;
+      if (viewer) { viewer.clock.currentTime = JulianDate.clone(viewer.clock.startTime); viewer.clock.shouldAnimate = false; }
+    },
+    goToNow() {
+      const viewer = viewerRef.current;
+      if (viewer) { viewer.clock.currentTime = JulianDate.fromDate(new Date()); viewer.clock.shouldAnimate = false; }
+    },
+    resetCamera() { viewerRef.current?.camera.flyTo({ destination: CAMERA_DESTINATION, duration: 1 }); },
+    flyToSelected() {
+      const viewer = viewerRef.current;
+      const id = selectedRef.current;
+      if (!viewer || !id) return;
+      const entity = activeEntity(entitiesRef.current.get(id)?.orbit ?? [], viewer.clock.currentTime);
+      if (entity) void viewer.flyTo(entity, { duration: 1.2 });
+    }
+  }), []);
 
   useEffect(() => {
     if (!containerRef.current) return;
-
     Ion.defaultAccessToken = "";
     const viewer = new Viewer(containerRef.current, {
-      animation: true,
-      baseLayer: false,
-      baseLayerPicker: false,
-      fullscreenButton: false,
-      geocoder: false,
-      homeButton: false,
-      infoBox: false,
-      navigationHelpButton: false,
-      sceneModePicker: false,
-      selectionIndicator: true,
-      shouldAnimate: true,
-      terrainProvider: new EllipsoidTerrainProvider(),
-      timeline: true
+      animation: false, baseLayer: false, baseLayerPicker: false, fullscreenButton: false,
+      geocoder: false, homeButton: false, infoBox: false, navigationHelpButton: false,
+      sceneModePicker: false, selectionIndicator: true, shouldAnimate: true,
+      terrainProvider: new EllipsoidTerrainProvider(), timeline: true
     });
+    viewerRef.current = viewer;
     viewer.scene.globe.baseColor = new Color(0.02, 0.06, 0.11, 1);
     viewer.scene.backgroundColor = new Color(0.01, 0.025, 0.06, 1);
-    viewer.camera.setView({ destination: Cartesian3.fromDegrees(138, 32, 65_000_000) });
+    viewer.camera.setView({ destination: CAMERA_DESTINATION });
 
     let cancelled = false;
+    let clickHandler: ScreenSpaceEventHandler | undefined;
+    let lastUpdate = 0;
     void (async () => {
       try {
-        const imagery = await TileMapServiceImageryProvider.fromUrl(
-          buildModuleUrl("Assets/Textures/NaturalEarthII")
-        );
+        const imagery = await TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"));
         if (cancelled) return;
         viewer.imageryLayers.addImageryProvider(imagery);
-
         const source = await CzmlDataSource.load(dataUrl("qzss.czml"));
         if (cancelled) return;
         await viewer.dataSources.add(source);
@@ -66,21 +133,108 @@ export function Globe({ onReady, onError }: GlobeProps) {
           viewer.clock.clockRange = ClockRange.CLAMPED;
           viewer.timeline.zoomTo(source.clock.startTime, source.clock.stopTime);
         }
-        viewer.camera.setView({ destination: Cartesian3.fromDegrees(138, 32, 90_000_000) });
-        if (!cancelled) onReady();
-      } catch (error) {
-        if (!cancelled) {
-          onError(error instanceof Error ? error.message : "CZMLの読み込みに失敗しました");
+
+        const groups = new Map<string, SatelliteEntities>();
+        for (const id of satelliteIds) groups.set(id, { orbit: [], groundTracks: [] });
+        for (const entity of source.entities.values) {
+          const id = entitySatelliteId(entity, viewer.clock.currentTime) ?? entitySatelliteId(entity, viewer.clock.startTime);
+          if (id && groups.has(id)) groups.get(id)!.orbit.push(entity);
         }
+
+        for (const [id, group] of groups) {
+          const color = group.orbit[0]?.point?.color?.getValue(viewer.clock.startTime) ?? Color.CYAN;
+          for (const [index, orbit] of group.orbit.entries()) {
+            const start = orbit.availability?.start;
+            const stop = orbit.availability?.stop;
+            if (!start || !stop || !orbit.position) continue;
+            const projected: Cartesian3[] = [];
+            let time = JulianDate.clone(start);
+            while (JulianDate.lessThanOrEquals(time, stop)) {
+              const position = orbit.position.getValue(time);
+              const surface = position && Ellipsoid.WGS84.scaleToGeodeticSurface(position);
+              if (surface) projected.push(Cartesian3.clone(surface));
+              time = JulianDate.addSeconds(time, sampleIntervalSeconds, new JulianDate());
+            }
+            if (projected.length > 1) {
+              group.groundTracks.push(viewer.entities.add({
+                id: `ground-${id}-${index}`, properties: { satelliteId: id }, show: false,
+                polyline: {
+                  positions: projected, width: 1.5, clampToGround: true, arcType: ArcType.GEODESIC,
+                  material: new ColorMaterialProperty(color.withAlpha(0.65))
+                }
+              }));
+            }
+          }
+          group.subpoint = viewer.entities.add({
+            id: `subpoint-${id}`, properties: { satelliteId: id }, show: false,
+            position: new CallbackPositionProperty((time, result) => {
+              if (!time) return undefined;
+              const position = satellitePosition(group.orbit, time);
+              const surface = position && Ellipsoid.WGS84.scaleToGeodeticSurface(position);
+              return surface ? Cartesian3.clone(surface, result) : undefined;
+            }, false, ReferenceFrame.FIXED),
+            point: { pixelSize: 6, color, outlineColor: Color.WHITE, outlineWidth: 1 }
+          });
+          group.connector = viewer.entities.add({
+            id: `connector-${id}`, properties: { satelliteId: id }, show: false,
+            polyline: {
+              positions: new CallbackProperty((time) => {
+                if (!time) return [];
+                const position = satellitePosition(group.orbit, time);
+                const surface = position && Ellipsoid.WGS84.scaleToGeodeticSurface(position);
+                return position && surface ? [position, surface] : [];
+              }, false),
+              width: 1, material: new ColorMaterialProperty(color.withAlpha(0.38))
+            }
+          });
+        }
+        entitiesRef.current = groups;
+        updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers);
+
+        clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
+        clickHandler.setInputAction((movement: { position: Cartesian2 }) => {
+          const picked = viewer.scene.pick(movement.position) as { id?: Entity } | undefined;
+          const id = picked?.id && entitySatelliteId(picked.id, viewer.clock.currentTime);
+          if (id) callbacksRef.current.onSelect(id);
+        }, ScreenSpaceEventType.LEFT_CLICK);
+
+        viewer.clock.onTick.addEventListener((clock) => {
+          const now = performance.now();
+          if (now - lastUpdate < 200) return;
+          lastUpdate = now;
+          const date = JulianDate.toDate(clock.currentTime);
+          callbacksRef.current.onTimeChange(date, clock.shouldAnimate, clock.multiplier);
+          const id = selectedRef.current;
+          if (!id) { callbacksRef.current.onSnapshot(null); return; }
+          const entity = activeEntity(groups.get(id)?.orbit ?? [], clock.currentTime);
+          const position = entity?.position?.getValue(clock.currentTime);
+          if (!position) { callbacksRef.current.onSnapshot(null); return; }
+          callbacksRef.current.onSnapshot({
+            ...satelliteInfo(id), ...ecefToGeodetic({ xM: position.x, yM: position.y, zM: position.z }),
+            time: date, xM: position.x, yM: position.y, zM: position.z,
+            predicted: Boolean(entity?.properties?.predicted?.getValue(clock.currentTime))
+          });
+        });
+        viewer.camera.setView({ destination: CAMERA_DESTINATION });
+        if (!cancelled) callbacksRef.current.onReady();
+      } catch (error) {
+        if (!cancelled) callbacksRef.current.onError(error instanceof Error ? error.message : "CZMLの読み込みに失敗しました");
       }
     })();
 
     return () => {
       cancelled = true;
+      clickHandler?.destroy();
+      viewerRef.current = null;
+      entitiesRef.current.clear();
       if (!viewer.isDestroyed()) viewer.destroy();
     };
-  }, [onError, onReady]);
+  }, [sampleIntervalSeconds, satelliteIds]);
+
+  useEffect(() => {
+    updateVisibility(entitiesRef.current, hiddenIds, layers);
+  }, [hiddenIds, layers]);
 
   return <div ref={containerRef} className="globe" aria-label="QZSS 3D地球表示" />;
-}
+});
 

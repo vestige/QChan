@@ -1,71 +1,115 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DataStatus } from "./components/DataStatus";
-import { Globe } from "./components/Globe";
+import { Globe, type GlobeHandle } from "./components/Globe";
+import { LayerControls, type LayerState } from "./components/LayerControls";
+import { SatelliteDetail } from "./components/SatelliteDetail";
+import { SatelliteList } from "./components/SatelliteList";
+import { TimeControls } from "./components/TimeControls";
 import { loadMetadata } from "./lib/data";
+import { isWithinRange, type TimeZoneMode } from "./lib/time";
 import type { QzssMetadata } from "./types/data";
+import type { SatelliteSnapshot } from "./types/satellite";
 import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
+const EMPTY_IDS: string[] = [];
 
 export default function App() {
+  const globeRef = useRef<GlobeHandle>(null);
   const [metadata, setMetadata] = useState<QzssMetadata | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [error, setError] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [snapshot, setSnapshot] = useState<SatelliteSnapshot | null>(null);
+  const [layers, setLayers] = useState<LayerState>({ orbits: true, groundTracks: false, subpoints: true, connectors: false });
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(60);
+  const [timeZone, setTimeZone] = useState<TimeZoneMode>("UTC");
 
-  const fail = useCallback((message: string) => {
-    setError(message);
-    setState("error");
-  }, []);
+  const fail = useCallback((message: string) => { setError(message); setState("error"); }, []);
   const ready = useCallback(() => setState("ready"), []);
+  const handleTimeChange = useCallback((time: Date, isPlaying: boolean, multiplier: number) => {
+    setCurrentTime(time); setPlaying(isPlaying); setSpeed(multiplier);
+  }, []);
 
   useEffect(() => {
-    void loadMetadata().then(setMetadata).catch((reason: unknown) => {
+    void loadMetadata().then((value) => {
+      setMetadata(value);
+      setSelectedId((current) => current ?? value.satelliteIds[0] ?? null);
+    }).catch((reason: unknown) => {
       fail(reason instanceof Error ? reason.message : "メタデータの読み込みに失敗しました");
     });
   }, [fail]);
 
+  const toggleSatellite = useCallback((id: string) => {
+    setHiddenIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleAll = useCallback(() => {
+    const ids = metadata?.satelliteIds ?? EMPTY_IDS;
+    setHiddenIds((current) => current.size === ids.length ? new Set() : new Set(ids));
+  }, [metadata]);
+
+  const togglePlaying = () => {
+    const next = !playing;
+    setPlaying(next);
+    globeRef.current?.setPlaying(next);
+  };
+  const changeSpeed = (value: number) => { setSpeed(value); globeRef.current?.setSpeed(value); };
+  const inRange = Boolean(currentTime && metadata && isWithinRange(currentTime, metadata.startTime, metadata.endTime));
+
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div>
-          <p className="eyebrow">QUASI-ZENITH SATELLITE SYSTEM</p>
-          <h1>QChan <span>Orbit Viewer</span></h1>
-        </div>
-        <div className={`load-state load-state--${state}`}>
-          <span aria-hidden="true" />
-          {state === "loading" ? "読込中" : state === "ready" ? "LOCAL DATA READY" : "DATA ERROR"}
-        </div>
+        <div><p className="eyebrow">QUASI-ZENITH SATELLITE SYSTEM</p><h1>QChan <span>Orbit Viewer</span></h1></div>
+        <div className={`load-state load-state--${state}`}><span aria-hidden="true" />{state === "loading" ? "読込中" : state === "ready" ? "LOCAL DATA READY" : "DATA ERROR"}</div>
       </header>
 
-      <section className="notice">
-        公開軌道データをローカルで可視化しています。リアルタイムの衛星テレメトリではありません。
-      </section>
+      <section className="notice">公開軌道データをローカルで可視化しています。リアルタイムの衛星テレメトリではありません。</section>
 
       <section className="workspace">
+        <aside className="left-panel">
+          <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onToggleAll={toggleAll} />
+          <LayerControls value={layers} onChange={setLayers} />
+        </aside>
+
         <div className="globe-panel">
-          <Globe onReady={ready} onError={fail} />
+          <Globe
+            ref={globeRef}
+            satelliteIds={metadata?.satelliteIds ?? EMPTY_IDS}
+            selectedId={selectedId}
+            hiddenIds={hiddenIds}
+            layers={layers}
+            sampleIntervalSeconds={metadata?.sampleIntervalSeconds ?? 900}
+            onReady={ready}
+            onError={fail}
+            onSelect={setSelectedId}
+            onSnapshot={setSnapshot}
+            onTimeChange={handleTimeChange}
+          />
           <div className="coordinate-badge">JGS · ECEF / FIXED</div>
-          {state === "error" && (
-            <div className="error-card" role="alert">
-              <strong>ローカル軌道データが見つかりません</strong>
-              <p>{error}</p>
-              <code>.venv/bin/python scripts/fetch_sp3.py</code>
-              <code>.venv/bin/python scripts/sp3_to_czml.py data/qzuXXXXD_HH.sp3</code>
-            </div>
-          )}
+          {state === "error" && <div className="error-card" role="alert"><strong>ローカル軌道データが見つかりません</strong><p>{error}</p><code>.venv/bin/python scripts/fetch_sp3.py</code><code>.venv/bin/python scripts/sp3_to_czml.py data/qzuXXXXD_HH.sp3</code></div>}
         </div>
 
         <aside className="data-panel">
-          <p className="panel-label">DATA STATUS</p>
-          <h2>軌道データ</h2>
-          <DataStatus metadata={metadata} />
-          <div className="legend">
-            <span><i className="observed" />観測に基づく推定軌道</span>
-            <span><i className="predicted" />予測軌道</span>
-          </div>
-          <p className="panel-footnote">時間操作は地球表示下部のAnimation / Timelineを使用してください。</p>
+          <SatelliteDetail snapshot={snapshot} timeZone={timeZone} onFlyTo={() => globeRef.current?.flyToSelected()} />
+          <div className="data-status-section"><p className="panel-label">DATA STATUS</p><DataStatus metadata={metadata} /></div>
+          <div className="legend"><span><i className="observed" />観測に基づく推定軌道</span><span><i className="predicted" />予測軌道</span></div>
         </aside>
+
+        <TimeControls
+          currentTime={currentTime} playing={playing} speed={speed} timeZone={timeZone} inRange={inRange}
+          onPlayToggle={togglePlaying} onSpeedChange={changeSpeed}
+          onGoStart={() => globeRef.current?.goToStart()} onGoNow={() => globeRef.current?.goToNow()}
+          onTimeZoneChange={setTimeZone} onResetCamera={() => globeRef.current?.resetCamera()}
+        />
       </section>
     </main>
   );
