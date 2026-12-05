@@ -14,6 +14,8 @@ import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
 const EMPTY_IDS: string[] = [];
+const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
+const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
 
 export default function App() {
   const globeRef = useRef<GlobeHandle>(null);
@@ -23,7 +25,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [snapshot, setSnapshot] = useState<SatelliteSnapshot | null>(null);
-  const [layers, setLayers] = useState<LayerState>({ orbits: true, groundTracks: false, subpoints: true, connectors: false });
+  const [layers, setLayers] = useState<LayerState>(FIXED_LAYERS);
   const [viewMode, setViewMode] = useState<OrbitViewMode>("fixed");
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -53,10 +55,15 @@ export default function App() {
     });
   }, []);
 
-  const toggleAll = useCallback(() => {
+  const setAllVisible = useCallback((visible: boolean) => {
     const ids = metadata?.satelliteIds ?? EMPTY_IDS;
-    setHiddenIds((current) => current.size === ids.length ? new Set() : new Set(ids));
+    setHiddenIds(visible ? new Set() : new Set(ids));
   }, [metadata]);
+
+  const changeViewMode = useCallback((mode: OrbitViewMode) => {
+    setViewMode(mode);
+    setLayers(mode === "fixed" ? FIXED_LAYERS : INERTIAL_LAYERS);
+  }, []);
 
   const togglePlaying = () => {
     const next = !playing;
@@ -77,8 +84,8 @@ export default function App() {
 
       <section className="workspace">
         <aside className="left-panel">
-          <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onToggleAll={toggleAll} />
-          <LayerControls value={layers} viewMode={viewMode} onChange={setLayers} onViewModeChange={setViewMode} />
+          <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />
+          <LayerControls value={layers} viewMode={viewMode} onChange={setLayers} onViewModeChange={changeViewMode} />
         </aside>
 
         <div className="globe-panel">

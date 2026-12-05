@@ -118,7 +118,9 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .panel-heading, .detail-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .panel-heading h2, .detail-title h2 { margin: 0; font-size: 1.12rem; }
 .text-button { padding: 4px 0; color: #66cce9; border: 0; background: transparent; font-size: 0.68rem; cursor: pointer; }
-.satellite-list ul { margin: 19px 0 0; padding: 0; list-style: none; }
+.visible-count { color: #7890a7; font: 0.63rem/1.2 ui-monospace, monospace; white-space: nowrap; }
+.satellite-actions { margin-top: 12px; display: flex; gap: 14px; }
+.satellite-list ul { margin: 8px 0 0; padding: 0; list-style: none; }
 .satellite-list li { display: flex; align-items: stretch; margin-bottom: 4px; border: 1px solid transparent; transition: border-color 160ms, background 160ms; }
 .satellite-list li:hover { background: #0e2032; }
 .satellite-list li.selected { border-color: #295977; background: #10263a; }
@@ -128,7 +130,8 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .satellite-select small { color: #71889e; font-size: 0.65rem; white-space: nowrap; }
 .satellite-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #50c8ff; box-shadow: 0 0 8px currentColor; }
 .satellite-dot--J03 { background: #ffb046; }.satellite-dot--J04 { background: #82e682; }.satellite-dot--J07 { background: #e173ff; }.satellite-dot--J08 { background: #ff6978; }
-.visibility-button { width: 32px; padding: 0; color: #6ccde9; border: 0; background: transparent; cursor: pointer; }
+.visibility-check { width: 36px; display: grid; place-items: center; cursor: pointer; }
+.visibility-check input { width: 15px; height: 15px; margin: 0; accent-color: #46badc; cursor: pointer; }
 
 .view-controls { margin-top: 30px; padding-top: 20px; border-top: 1px solid #1a2c41; }
 .view-mode { display: grid; grid-template-columns: 1fr 1fr; }

@@ -3,7 +3,7 @@ import {
   ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3,
   ClockRange, Color, ColorMaterialProperty, ConstantProperty, CzmlDataSource,
   Ellipsoid, EllipsoidTerrainProvider, Entity, Ion, JulianDate, LagrangePolynomialApproximation, Matrix3,
-  ReferenceFrame, SampledPositionProperty, SceneMode, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
+  Rectangle, ReferenceFrame, SampledPositionProperty, SceneMode, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
   TileMapServiceImageryProvider, Transforms, Viewer
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
@@ -45,14 +45,32 @@ interface SatelliteEntities {
 }
 
 const CAMERA_DESTINATION = Cartesian3.fromDegrees(138, 32, 90_000_000);
+const FIXED_VIEW_RECTANGLE = Rectangle.fromDegrees(90, -50, 180, 70);
+
+function showOverview(viewer: Viewer, viewMode: OrbitViewMode, duration: number): void {
+  if (viewMode === "fixed") viewer.camera.flyTo({ destination: FIXED_VIEW_RECTANGLE, duration });
+  else viewer.camera.flyTo({ destination: CAMERA_DESTINATION, duration });
+}
 
 function changeSceneMode(viewer: Viewer, viewMode: OrbitViewMode, duration = 0.8): void {
   viewer.trackedEntity = undefined;
-  if (viewMode === "fixed" && viewer.scene.mode !== SceneMode.SCENE2D) {
-    viewer.scene.morphTo2D(duration);
-  } else if (viewMode === "inertial" && viewer.scene.mode !== SceneMode.SCENE3D) {
-    viewer.scene.morphTo3D(duration);
+  const targetMode = viewMode === "fixed" ? SceneMode.SCENE2D : SceneMode.SCENE3D;
+  if (viewer.scene.mode === targetMode) {
+    showOverview(viewer, viewMode, duration);
+    return;
   }
+  if (duration === 0) {
+    if (viewMode === "fixed") viewer.scene.morphTo2D(0);
+    else viewer.scene.morphTo3D(0);
+    showOverview(viewer, viewMode, 0);
+    return;
+  }
+  const removeListener = viewer.scene.morphComplete.addEventListener(() => {
+    removeListener();
+    showOverview(viewer, viewMode, 0.5);
+  });
+  if (viewMode === "fixed") viewer.scene.morphTo2D(duration);
+  else viewer.scene.morphTo3D(duration);
 }
 
 function entitySatelliteId(entity: Entity, time: JulianDate): string | undefined {
@@ -71,8 +89,8 @@ function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set
   for (const [id, group] of groups) {
     const visible = !hiddenIds.has(id);
     for (const entity of group.orbit) {
-      if (entity.point) entity.point.show = new ConstantProperty(visible && viewMode === "fixed");
-      if (entity.label) entity.label.show = new ConstantProperty(visible && viewMode === "fixed");
+      if (entity.point) entity.point.show = new ConstantProperty(false);
+      if (entity.label) entity.label.show = new ConstantProperty(false);
       if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "fixed");
     }
     for (const entity of group.inertialOrbit) {
@@ -149,8 +167,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
       const viewer = viewerRef.current;
       if (!viewer) return;
       viewer.trackedEntity = undefined;
-      if (viewModeRef.current === "fixed") viewer.camera.flyHome(1);
-      else viewer.camera.flyTo({ destination: CAMERA_DESTINATION, duration: 1 });
+      showOverview(viewer, viewModeRef.current, 1);
     },
     flyToSelected() {
       const viewer = viewerRef.current;
@@ -260,7 +277,8 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
               const surface = position && Ellipsoid.WGS84.scaleToGeodeticSurface(position);
               return surface ? Cartesian3.clone(surface, result) : undefined;
             }, false, ReferenceFrame.FIXED),
-            point: { pixelSize: 6, color, outlineColor: Color.WHITE, outlineWidth: 1 }
+            point: { pixelSize: 8, color, outlineColor: Color.WHITE, outlineWidth: 1 },
+            label: { text: id, fillColor: color, pixelOffset: new Cartesian2(10, -12) }
           });
           group.connector = viewer.entities.add({
             id: `connector-${id}`, properties: { satelliteId: id }, show: false,
@@ -302,7 +320,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
             predicted: Boolean(entity?.properties?.predicted?.getValue(clock.currentTime))
           });
         });
-        viewer.camera.setView({ destination: CAMERA_DESTINATION });
+        showOverview(viewer, callbacksRef.current.viewMode, 0);
         if (!cancelled) callbacksRef.current.onReady();
       } catch (error) {
         if (!cancelled) callbacksRef.current.onError(error instanceof Error ? error.message : "CZMLの読み込みに失敗しました");
