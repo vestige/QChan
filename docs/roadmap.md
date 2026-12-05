@@ -1,0 +1,29 @@
+# ロードマップ
+
+## Phase 0: 技術調査（完了）
+
+- リポジトリ、remote、MIT License、ブランチ方針を確認。
+- QZSS API から最新 QZU SP3 を実取得して形式・期間・ID・予測フラグを確認。
+- JGS/QZS、衛星 ID、Cesium/Vite/Pages 構成を調査。
+- 再配布・加工公開の許諾が未確認という公開上の blocker を特定。
+
+## Phase 1: データ処理
+
+1. 架空の SP3-c fixture と parser テスト。
+2. 固定カラム parser、検証、欠損・重複処理。
+3. うるう秒データを用いた QZS→UTC と km→m。
+4. CZML/metadata の生成と区間分割テスト。
+5. timeout/retry/atomic write を備えた取得 CLI。
+
+完了条件は、ネットワークなしの pytest が全件成功し、ローカルで取得した実ファイルを CZML に変換・検証できること。実データ成果物はコミットしない。
+
+## Phase 2〜4
+
+- Phase 2: React + TypeScript + Vite + CesiumJS の最小表示。
+- Phase 3: 衛星一覧・詳細・地上軌跡・時間/レイヤー操作。
+- Phase 4: CI と Pages。実データ公開は書面または明確な公式条件を確認後に限る。
+
+## MVP 後
+
+ECI、観測地点、AOS/LOS、RINEX、他 GNSS、TLE/SGP4、Yamcs は MVP に含めない。
+
