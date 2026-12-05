@@ -9,7 +9,7 @@ QZSS API --(SP3)--> Python取得・検証 --(records)--> 変換 --(CZML/JSON)-->
                                                         React + CesiumJS
 ```
 
-ブラウザから QZSS API は呼ばない。通常は GitHub Actions のビルド時に取得する設計だが、再配布許諾が確認できるまで実データを含む scheduled deploy は有効化しない。開発・CI は架空の SP3 fixture で完結させる。
+ブラウザから QZSS API は呼ばない。個人利用では利用者のPCで取得・変換し、Webアプリは同じローカル開発サーバーから生成物を読む。実データを含む scheduled deploy は実装しない。開発・CI は架空の SP3 fixture で完結させる。
 
 ## 責務
 

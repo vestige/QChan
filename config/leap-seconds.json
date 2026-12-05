@@ -1,0 +1,26 @@
+{
+  "source": "IERS Bulletin C / https://hpiers.obspm.fr/iers/bul/bulc/",
+  "checked_at": "2026-12-05",
+  "entries": [
+    {"effective_utc": "1980-01-06T00:00:00Z", "gps_minus_utc": 0},
+    {"effective_utc": "1981-07-01T00:00:00Z", "gps_minus_utc": 1},
+    {"effective_utc": "1982-07-01T00:00:00Z", "gps_minus_utc": 2},
+    {"effective_utc": "1983-07-01T00:00:00Z", "gps_minus_utc": 3},
+    {"effective_utc": "1985-07-01T00:00:00Z", "gps_minus_utc": 4},
+    {"effective_utc": "1988-01-01T00:00:00Z", "gps_minus_utc": 5},
+    {"effective_utc": "1990-01-01T00:00:00Z", "gps_minus_utc": 6},
+    {"effective_utc": "1991-01-01T00:00:00Z", "gps_minus_utc": 7},
+    {"effective_utc": "1992-07-01T00:00:00Z", "gps_minus_utc": 8},
+    {"effective_utc": "1993-07-01T00:00:00Z", "gps_minus_utc": 9},
+    {"effective_utc": "1994-07-01T00:00:00Z", "gps_minus_utc": 10},
+    {"effective_utc": "1996-01-01T00:00:00Z", "gps_minus_utc": 11},
+    {"effective_utc": "1997-07-01T00:00:00Z", "gps_minus_utc": 12},
+    {"effective_utc": "1999-01-01T00:00:00Z", "gps_minus_utc": 13},
+    {"effective_utc": "2006-01-01T00:00:00Z", "gps_minus_utc": 14},
+    {"effective_utc": "2009-01-01T00:00:00Z", "gps_minus_utc": 15},
+    {"effective_utc": "2012-07-01T00:00:00Z", "gps_minus_utc": 16},
+    {"effective_utc": "2015-07-01T00:00:00Z", "gps_minus_utc": 17},
+    {"effective_utc": "2017-01-01T00:00:00Z", "gps_minus_utc": 18}
+  ]
+}
+

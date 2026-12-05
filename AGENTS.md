@@ -1,6 +1,6 @@
 # QChan 開発ガイド
 
-QChan は QZSS の公開精密軌道を学習目的で可視化する、バックエンド不要の React/TypeScript/CesiumJS アプリである。データ処理は Python、テストは pytest/Vitest、公開先は GitHub Pages とする。
+QChan は QZSS の公開精密軌道を学習目的で可視化する、バックエンド不要の React/TypeScript/CesiumJS アプリである。データ処理は Python、テストは pytest/Vitest とする。実データは利用者のPCだけで取得・変換・表示し、GitHub Pagesへ公開しない。
 
 ## 不変条件
 
