@@ -1,16 +1,17 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import {
-  ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3, ClockRange, Color,
-  ColorMaterialProperty, ConstantProperty, CzmlDataSource, Ellipsoid, EllipsoidTerrainProvider, Entity, Ion,
-  JulianDate, ReferenceFrame, ScreenSpaceEventHandler, ScreenSpaceEventType,
-  TileMapServiceImageryProvider, Viewer
+  ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3,
+  ClockRange, Color, ColorMaterialProperty, ConstantProperty, CzmlDataSource,
+  Ellipsoid, EllipsoidTerrainProvider, Entity, Ion, JulianDate, LagrangePolynomialApproximation, Matrix3,
+  ReferenceFrame, SampledPositionProperty, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
+  TileMapServiceImageryProvider, Transforms, Viewer
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
 import { ecefToGeodetic } from "../lib/coordinates";
 import { dataUrl } from "../lib/data";
 import { satelliteInfo, type SatelliteSnapshot } from "../types/satellite";
-import type { LayerState } from "./LayerControls";
+import type { LayerState, OrbitViewMode } from "./LayerControls";
 
 export interface GlobeHandle {
   setPlaying: (playing: boolean) => void;
@@ -26,6 +27,7 @@ interface GlobeProps {
   selectedId: string | null;
   hiddenIds: Set<string>;
   layers: LayerState;
+  viewMode: OrbitViewMode;
   sampleIntervalSeconds: number;
   onReady: () => void;
   onError: (message: string) => void;
@@ -36,6 +38,7 @@ interface GlobeProps {
 
 interface SatelliteEntities {
   orbit: Entity[];
+  inertialOrbit: Entity[];
   groundTracks: Entity[];
   subpoint?: Entity;
   connector?: Entity;
@@ -55,13 +58,18 @@ function satellitePosition(entities: Entity[], time: JulianDate, result?: Cartes
   return activeEntity(entities, time)?.position?.getValue(time, result);
 }
 
-function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set<string>, layers: LayerState): void {
+function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set<string>, layers: LayerState, viewMode: OrbitViewMode): void {
   for (const [id, group] of groups) {
     const visible = !hiddenIds.has(id);
     for (const entity of group.orbit) {
-      if (entity.point) entity.point.show = new ConstantProperty(visible);
-      if (entity.label) entity.label.show = new ConstantProperty(visible);
-      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits);
+      if (entity.point) entity.point.show = new ConstantProperty(visible && viewMode === "fixed");
+      if (entity.label) entity.label.show = new ConstantProperty(visible && viewMode === "fixed");
+      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "fixed");
+    }
+    for (const entity of group.inertialOrbit) {
+      if (entity.point) entity.point.show = new ConstantProperty(visible && viewMode === "inertial");
+      if (entity.label) entity.label.show = new ConstantProperty(visible && viewMode === "inertial");
+      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "inertial");
     }
     for (const entity of group.groundTracks) entity.show = visible && layers.groundTracks;
     if (group.subpoint) group.subpoint.show = visible && layers.subpoints;
@@ -69,8 +77,44 @@ function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set
   }
 }
 
+function buildInertialPosition(entity: Entity, sampleIntervalSeconds: number): SampledPositionProperty | undefined {
+  const start = entity.availability?.start;
+  const stop = entity.availability?.stop;
+  if (!start || !stop || !entity.position) return undefined;
+
+  const property = new SampledPositionProperty(ReferenceFrame.INERTIAL);
+  const times: JulianDate[] = [];
+  const positions: Cartesian3[] = [];
+  let time = JulianDate.clone(start);
+
+  while (JulianDate.lessThan(time, stop)) {
+    const fixed = entity.position.getValue(time);
+    const matrix = Transforms.computeFixedToIcrfMatrix(time, new Matrix3());
+    if (fixed && matrix) {
+      times.push(JulianDate.clone(time));
+      positions.push(Matrix3.multiplyByVector(matrix, fixed, new Cartesian3()));
+    }
+    time = JulianDate.addSeconds(time, sampleIntervalSeconds, new JulianDate());
+  }
+
+  const finalFixed = entity.position.getValue(stop);
+  const finalMatrix = Transforms.computeFixedToIcrfMatrix(stop, new Matrix3());
+  if (finalFixed && finalMatrix) {
+    times.push(JulianDate.clone(stop));
+    positions.push(Matrix3.multiplyByVector(finalMatrix, finalFixed, new Cartesian3()));
+  }
+  if (times.length < 2) return undefined;
+
+  property.addSamples(times, positions);
+  property.setInterpolationOptions({
+    interpolationAlgorithm: LagrangePolynomialApproximation,
+    interpolationDegree: Math.min(5, times.length - 1)
+  });
+  return property;
+}
+
 export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
-  const { satelliteIds, selectedId, hiddenIds, layers, sampleIntervalSeconds } = props;
+  const { satelliteIds, selectedId, hiddenIds, layers, viewMode, sampleIntervalSeconds } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const entitiesRef = useRef(new Map<string, SatelliteEntities>());
@@ -134,8 +178,14 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           viewer.timeline.zoomTo(source.clock.startTime, source.clock.stopTime);
         }
 
+        await Transforms.preloadIcrfFixed(new TimeInterval({
+          start: viewer.clock.startTime,
+          stop: viewer.clock.stopTime
+        }));
+        if (cancelled) return;
+
         const groups = new Map<string, SatelliteEntities>();
-        for (const id of satelliteIds) groups.set(id, { orbit: [], groundTracks: [] });
+        for (const id of satelliteIds) groups.set(id, { orbit: [], inertialOrbit: [], groundTracks: [] });
         for (const entity of source.entities.values) {
           const id = entitySatelliteId(entity, viewer.clock.currentTime) ?? entitySatelliteId(entity, viewer.clock.startTime);
           if (id && groups.has(id)) groups.get(id)!.orbit.push(entity);
@@ -164,6 +214,22 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
                 }
               }));
             }
+
+            const inertialPosition = buildInertialPosition(orbit, sampleIntervalSeconds);
+            if (inertialPosition) {
+              group.inertialOrbit.push(viewer.entities.add({
+                id: `inertial-${id}-${index}`,
+                availability: orbit.availability,
+                properties: {
+                  satelliteId: id,
+                  predicted: orbit.properties?.predicted?.getValue(viewer.clock.startTime) ?? false
+                },
+                position: inertialPosition,
+                point: orbit.point?.clone(),
+                label: orbit.label?.clone(),
+                path: orbit.path?.clone()
+              }));
+            }
           }
           group.subpoint = viewer.entities.add({
             id: `subpoint-${id}`, properties: { satelliteId: id }, show: false,
@@ -189,7 +255,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           });
         }
         entitiesRef.current = groups;
-        updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers);
+        updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers, callbacksRef.current.viewMode);
 
         clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
         clickHandler.setInputAction((movement: { position: Cartesian2 }) => {
@@ -232,8 +298,8 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
   }, [sampleIntervalSeconds, satelliteIds]);
 
   useEffect(() => {
-    updateVisibility(entitiesRef.current, hiddenIds, layers);
-  }, [hiddenIds, layers]);
+    updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode);
+  }, [hiddenIds, layers, viewMode]);
 
   return <div ref={containerRef} className="globe" aria-label="QZSS 3D地球表示" />;
 });

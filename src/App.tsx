@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DataStatus } from "./components/DataStatus";
 import { Globe, type GlobeHandle } from "./components/Globe";
-import { LayerControls, type LayerState } from "./components/LayerControls";
+import { LayerControls, type LayerState, type OrbitViewMode } from "./components/LayerControls";
 import { SatelliteDetail } from "./components/SatelliteDetail";
 import { SatelliteList } from "./components/SatelliteList";
 import { TimeControls } from "./components/TimeControls";
@@ -24,6 +24,7 @@ export default function App() {
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [snapshot, setSnapshot] = useState<SatelliteSnapshot | null>(null);
   const [layers, setLayers] = useState<LayerState>({ orbits: true, groundTracks: false, subpoints: true, connectors: false });
+  const [viewMode, setViewMode] = useState<OrbitViewMode>("fixed");
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(60);
@@ -77,7 +78,7 @@ export default function App() {
       <section className="workspace">
         <aside className="left-panel">
           <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onToggleAll={toggleAll} />
-          <LayerControls value={layers} onChange={setLayers} />
+          <LayerControls value={layers} viewMode={viewMode} onChange={setLayers} onViewModeChange={setViewMode} />
         </aside>
 
         <div className="globe-panel">
@@ -87,6 +88,7 @@ export default function App() {
             selectedId={selectedId}
             hiddenIds={hiddenIds}
             layers={layers}
+            viewMode={viewMode}
             sampleIntervalSeconds={metadata?.sampleIntervalSeconds ?? 900}
             onReady={ready}
             onError={fail}
@@ -94,7 +96,7 @@ export default function App() {
             onSnapshot={setSnapshot}
             onTimeChange={handleTimeChange}
           />
-          <div className="coordinate-badge">JGS · ECEF / FIXED</div>
+          <div className="coordinate-badge">{viewMode === "fixed" ? "JGS · ECEF / FIXED" : "JGS ECEF → ICRF / INERTIAL"}</div>
           {state === "error" && <div className="error-card" role="alert"><strong>ローカル軌道データが見つかりません</strong><p>{error}</p><code>.venv/bin/python scripts/fetch_sp3.py</code><code>.venv/bin/python scripts/sp3_to_czml.py data/qzuXXXXD_HH.sp3</code></div>}
         </div>
 

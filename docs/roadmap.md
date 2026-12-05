@@ -65,5 +65,6 @@ Cesiumの描画状態をReact側の操作パネルと同期しつつ、座標変
 
 ## MVP 後
 
-ECI、観測地点、AOS/LOS、RINEX、他 GNSS、TLE/SGP4、Yamcs は MVP に含めない。
+- ✅ ECEF/地球固定表示とICRF/慣性表示の切替。
+- 観測地点、AOS/LOS、RINEX、他 GNSS、TLE/SGP4、Yamcs は必要性に応じて検討する。
 

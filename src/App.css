@@ -130,7 +130,13 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .satellite-dot--J03 { background: #ffb046; }.satellite-dot--J04 { background: #82e682; }.satellite-dot--J07 { background: #e173ff; }.satellite-dot--J08 { background: #ff6978; }
 .visibility-button { width: 32px; padding: 0; color: #6ccde9; border: 0; background: transparent; cursor: pointer; }
 
-.layer-controls { margin-top: 30px; padding-top: 20px; border-top: 1px solid #1a2c41; }
+.view-controls { margin-top: 30px; padding-top: 20px; border-top: 1px solid #1a2c41; }
+.view-mode { display: grid; grid-template-columns: 1fr 1fr; }
+.view-mode button { padding: 8px 5px; color: #8198ad; border: 1px solid #243e54; background: #0a1927; cursor: pointer; font-size: 0.69rem; }
+.view-mode button + button { border-left: 0; }
+.view-mode button.active { color: #d5f5ff; border-color: #34718c; background: #103b51; }
+.view-note { min-height: 1.2em; margin: 8px 0 0; color: #657f96; font-size: 0.64rem; line-height: 1.4; }
+.layer-controls { margin-top: 20px; padding-top: 20px; border-top: 1px solid #1a2c41; }
 .layer-controls label { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; color: #9fb3c7; font-size: 0.74rem; cursor: pointer; }
 .layer-controls input { width: 30px; accent-color: #46badc; }
 

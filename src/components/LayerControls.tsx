@@ -5,9 +5,13 @@ export interface LayerState {
   connectors: boolean;
 }
 
+export type OrbitViewMode = "fixed" | "inertial";
+
 interface LayerControlsProps {
   value: LayerState;
+  viewMode: OrbitViewMode;
   onChange: (value: LayerState) => void;
+  onViewModeChange: (value: OrbitViewMode) => void;
 }
 
 const LABELS: Record<keyof LayerState, string> = {
@@ -17,14 +21,24 @@ const LABELS: Record<keyof LayerState, string> = {
   connectors: "衛星—直下点"
 };
 
-export function LayerControls({ value, onChange }: LayerControlsProps) {
+export function LayerControls({ value, viewMode, onChange, onViewModeChange }: LayerControlsProps) {
   return (
-    <section className="layer-controls">
-      <p className="panel-label">LAYERS</p>
-      {Object.entries(LABELS).map(([key, label]) => {
-        const layer = key as keyof LayerState;
-        return <label key={key}><span>{label}</span><input type="checkbox" checked={value[layer]} onChange={() => onChange({ ...value, [layer]: !value[layer] })} /></label>;
-      })}
-    </section>
+    <>
+      <section className="view-controls">
+        <p className="panel-label">REFERENCE FRAME</p>
+        <div className="view-mode" aria-label="軌道表示座標系">
+          <button type="button" className={viewMode === "fixed" ? "active" : ""} aria-pressed={viewMode === "fixed"} onClick={() => onViewModeChange("fixed")}>地球固定</button>
+          <button type="button" className={viewMode === "inertial" ? "active" : ""} aria-pressed={viewMode === "inertial"} onClick={() => onViewModeChange("inertial")}>慣性</button>
+        </div>
+        <p className="view-note">{viewMode === "fixed" ? "地表基準の軌跡（ECEF）" : "地球を周回する軌道（ICRF）"}</p>
+      </section>
+      <section className="layer-controls">
+        <p className="panel-label">LAYERS</p>
+        {Object.entries(LABELS).map(([key, label]) => {
+          const layer = key as keyof LayerState;
+          return <label key={key}><span>{label}</span><input type="checkbox" checked={value[layer]} onChange={() => onChange({ ...value, [layer]: !value[layer] })} /></label>;
+        })}
+      </section>
+    </>
   );
 }
