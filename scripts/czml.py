@@ -74,6 +74,17 @@ def build_czml(data: Sp3Data, leap_seconds: tuple[LeapSecond, ...]) -> list[dict
                 offset = (qzs_to_utc(record.epoch, leap_seconds) - epoch).total_seconds()
                 cartesian.extend((offset, record.x_m, record.y_m, record.z_m))
             packet_id = satellite_id if segment_index == 0 else f"{satellite_id}-{segment_index}"
+            path_material = (
+                {
+                    "polylineDash": {
+                        "color": {"rgba": color},
+                        "gapColor": {"rgba": [0, 0, 0, 0]},
+                        "dashLength": 16,
+                    }
+                }
+                if records[0].predicted
+                else {"solidColor": {"color": {"rgba": color}}}
+            )
             packets.append(
                 {
                     "id": packet_id,
@@ -89,7 +100,7 @@ def build_czml(data: Sp3Data, leap_seconds: tuple[LeapSecond, ...]) -> list[dict
                     },
                     "point": {"pixelSize": 9, "color": {"rgba": color}},
                     "label": {"text": satellite_id, "fillColor": {"rgba": color}},
-                    "path": {"show": True, "width": 2, "material": {"solidColor": {"color": {"rgba": color}}}},
+                    "path": {"show": True, "width": 2, "material": path_material},
                 }
             )
     return packets

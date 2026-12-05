@@ -19,6 +19,7 @@ def test_builds_fixed_czml_and_splits_prediction_boundary() -> None:
     assert len(j02) == 2
     assert j02[0]["properties"]["predicted"] is False
     assert j02[1]["properties"]["predicted"] is True
+    assert "polylineDash" in j02[1]["path"]["material"]
     assert j02[0]["position"]["referenceFrame"] == "FIXED"
     assert j02[0]["position"]["cartesian"][1] == 40_000_000
 

@@ -32,5 +32,7 @@ CesiumJS 本体は npm パッケージを使い、`Workers`、`Assets`、`Widget
 - SPA ルーターは MVP では不要。これにより Pages の deep-link fallback を避ける。
 - Actions は公式 Pages artifact/deploy actions を使い、`pages: write` と `id-token: write` は deploy job のみに付与する。
 
+個人利用の現在方針ではPages deploy自体を実装しない。上記は将来、架空デモまたは公開許諾済みデータだけを配信する場合の制約である。
+
 参考: [CesiumGS cesium-vite-example](https://github.com/CesiumGS/cesium-vite-example)
 

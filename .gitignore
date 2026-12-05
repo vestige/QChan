@@ -2,6 +2,9 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.py[cod]
+node_modules/
+dist/
+*.tsbuildinfo
 
 # QZSS の実データおよび派生成果物はコミットしない
 data/

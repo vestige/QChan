@@ -1,0 +1,135 @@
+.app-shell {
+  min-height: 100vh;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 70% -20%, rgba(32, 116, 172, 0.18), transparent 42%),
+    #050b14;
+}
+
+.app-header {
+  max-width: 1600px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow, .panel-label {
+  margin: 0 0 6px;
+  color: #60cced;
+  font: 700 0.68rem/1.2 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.19em;
+}
+
+h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -0.045em; }
+h1 span { color: #7f91a7; font-weight: 350; }
+
+.load-state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  color: #9fb2c8;
+  border: 1px solid #22334a;
+  border-radius: 4px;
+  background: rgba(8, 19, 33, 0.88);
+  font: 700 0.68rem/1 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.12em;
+}
+
+.load-state span { width: 7px; height: 7px; border-radius: 50%; background: #f5b94c; box-shadow: 0 0 10px currentColor; }
+.load-state--ready span { background: #4ee0a0; }
+.load-state--error span { background: #ff6678; }
+
+.notice {
+  max-width: 1600px;
+  margin: 0 auto 14px;
+  padding: 9px 13px;
+  color: #91a7bd;
+  border-left: 2px solid #2a9ac2;
+  background: rgba(13, 31, 49, 0.55);
+  font-size: 0.78rem;
+}
+
+.workspace {
+  max-width: 1600px;
+  min-height: calc(100vh - 145px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  border: 1px solid #1d3046;
+  background: #07111f;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+}
+
+.globe-panel { position: relative; min-height: 680px; overflow: hidden; border-right: 1px solid #1d3046; }
+.globe { position: absolute; inset: 0; }
+.globe .cesium-viewer, .globe .cesium-viewer-cesiumWidgetContainer, .globe .cesium-widget, .globe canvas { width: 100%; height: 100%; }
+
+.coordinate-badge {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  padding: 7px 10px;
+  color: #8adcf4;
+  border: 1px solid rgba(72, 183, 218, 0.35);
+  background: rgba(3, 15, 28, 0.82);
+  font: 700 0.66rem/1 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.11em;
+}
+
+.error-card {
+  position: absolute;
+  z-index: 3;
+  width: min(520px, calc(100% - 40px));
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 22px;
+  color: #dbeaff;
+  border: 1px solid rgba(255, 102, 120, 0.5);
+  background: rgba(8, 16, 28, 0.95);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
+}
+
+.error-card strong { color: #ff8290; }
+.error-card p { color: #9db0c5; font-size: 0.85rem; }
+.error-card code { display: block; margin-top: 8px; padding: 8px; overflow-x: auto; color: #72d8f4; background: #030a12; font-size: 0.72rem; }
+
+.data-panel { padding: 24px 20px; background: linear-gradient(180deg, rgba(13, 29, 47, 0.96), rgba(7, 17, 31, 0.98)); }
+.data-panel h2 { margin: 0 0 25px; font-size: 1.35rem; }
+.muted { color: #70859a; font-size: 0.82rem; }
+.status-grid { margin: 0; }
+.status-grid div { padding: 13px 0; border-top: 1px solid #1a2c41; }
+.status-grid dt { margin-bottom: 5px; color: #6f879e; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.status-grid dd { margin: 0; color: #d7e6f5; font-size: 0.8rem; line-height: 1.55; overflow-wrap: anywhere; }
+
+.legend { margin-top: 24px; padding-top: 16px; display: grid; gap: 10px; border-top: 1px solid #1a2c41; color: #9bb0c5; font-size: 0.72rem; }
+.legend span { display: flex; align-items: center; gap: 9px; }
+.legend i { width: 17px; height: 2px; display: inline-block; background: #56cef2; }
+.legend .predicted { background: repeating-linear-gradient(90deg, #eea957 0 4px, transparent 4px 7px); }
+.panel-footnote { margin-top: 28px; color: #60778e; font-size: 0.72rem; line-height: 1.65; }
+
+.cesium-viewer-bottom { bottom: 34px; }
+.cesium-widget-credits { opacity: 0.8; }
+
+@media (max-width: 900px) {
+  .app-shell { padding: 12px; }
+  .app-header { align-items: center; }
+  .eyebrow { display: none; }
+  .workspace { grid-template-columns: 1fr; }
+  .globe-panel { min-height: 65vh; border-right: 0; border-bottom: 1px solid #1d3046; }
+  .data-panel { min-height: auto; }
+}
+
+@media (max-width: 560px) {
+  .app-header { align-items: flex-start; }
+  h1 span { display: block; font-size: 1rem; letter-spacing: 0; }
+  .load-state { margin-top: 2px; font-size: 0; }
+  .load-state::after { content: "DATA"; font-size: 0.64rem; }
+  .notice { font-size: 0.7rem; }
+  .globe-panel { min-height: 600px; }
+}
+

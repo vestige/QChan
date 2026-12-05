@@ -2,7 +2,7 @@
 
 QChan は、準天頂衛星システム「みちびき」(QZSS) の公開軌道データをローカル環境で可視化する、個人の学習・実験用プロジェクトです。
 
-現在は Phase 1（SP3データ処理）です。Web画面はまだ実装していません。
+Phase 2まで完了し、ローカル取得した実データをCesiumJSの3D地球上で確認できます。
 
 ## データの扱い
 
@@ -13,7 +13,7 @@ QZSS API は非商用目的で利用します。実際の SP3 と、それから
 ## 必要な環境
 
 - Python 3.12.15
-- 将来のフロントエンド用Node.jsはPhase 2で固定予定
+- Node.js 24.23.0 LTS
 
 asdfを使う場合、`.tool-versions`からPythonを選択できます。
 
@@ -42,6 +42,29 @@ APIを利用すると、非商用制限および免責条項へ同意したも�
 ```
 
 Git管理対象外の `public/data/qzss.czml` と `public/data/metadata.json` が生成されます。QZSからUTCへの変換には、`config/leap-seconds.json` のデータを使用します。データ取得前には、その表の確認日とIERS Bulletin Cの最新情報を確認してください。
+
+## 3D表示
+
+データ変換後に開発サーバーを起動します。
+
+```sh
+npm ci
+npm run dev
+```
+
+表示されたローカルURLをブラウザで開いてください。Cesium ionのトークンや外部APIキーは不要です。地球画像にはCesiumJS同梱のNatural Earth IIを、地形には滑らかなWGS84楕円体を使用します。
+
+Cesium標準のAnimationとTimelineで再生、一時停止、時刻移動、速度変更ができます。画面の軌道はJGSの地球固定座標 (ECEF/FIXED) であり、慣性座標系の物理的な周回軌道とは異なります。
+
+## フロントエンドの検証
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+本番ビルドではGitHub Pagesのリポジトリパスを想定して `base: /QChan/` を使用しますが、実データは成果物へ含めて公開しないでください。
 
 ## ドキュメント
 
