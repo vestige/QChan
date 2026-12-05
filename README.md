@@ -68,6 +68,10 @@ npm run build
 
 本番ビルドではGitHub Pagesのリポジトリパスを想定して `base: /QChan/` を使用しますが、実データは成果物へ含めて公開しないでください。
 
+## CI
+
+GitHub Actionsは、外部QZSS APIへ接続せずにPythonテスト、TypeScript型検査、フロントエンドテスト、データなしの本番ビルドを実行します。さらに、架空のテストfixtureを除くSP3、CZML、`data/`、`public/data/` がGitで追跡されていないことを検査します。Pagesへのデプロイ処理は含みません。
+
 ## ドキュメント
 
 - [データソース調査](docs/data-source.md)
