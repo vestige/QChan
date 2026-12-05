@@ -3,7 +3,7 @@ import {
   ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3,
   ClockRange, Color, ColorMaterialProperty, ConstantProperty, CzmlDataSource,
   Ellipsoid, EllipsoidTerrainProvider, Entity, Ion, JulianDate, LagrangePolynomialApproximation, Matrix3,
-  ReferenceFrame, SampledPositionProperty, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
+  ReferenceFrame, SampledPositionProperty, SceneMode, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
   TileMapServiceImageryProvider, Transforms, Viewer
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
@@ -45,6 +45,15 @@ interface SatelliteEntities {
 }
 
 const CAMERA_DESTINATION = Cartesian3.fromDegrees(138, 32, 90_000_000);
+
+function changeSceneMode(viewer: Viewer, viewMode: OrbitViewMode, duration = 0.8): void {
+  viewer.trackedEntity = undefined;
+  if (viewMode === "fixed" && viewer.scene.mode !== SceneMode.SCENE2D) {
+    viewer.scene.morphTo2D(duration);
+  } else if (viewMode === "inertial" && viewer.scene.mode !== SceneMode.SCENE3D) {
+    viewer.scene.morphTo3D(duration);
+  }
+}
 
 function entitySatelliteId(entity: Entity, time: JulianDate): string | undefined {
   return entity.properties?.satelliteId?.getValue(time) as string | undefined;
@@ -119,8 +128,10 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
   const viewerRef = useRef<Viewer | null>(null);
   const entitiesRef = useRef(new Map<string, SatelliteEntities>());
   const selectedRef = useRef(selectedId);
+  const viewModeRef = useRef(viewMode);
   const callbacksRef = useRef(props);
   selectedRef.current = selectedId;
+  viewModeRef.current = viewMode;
   callbacksRef.current = props;
 
   useImperativeHandle(ref, () => ({
@@ -134,13 +145,22 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
       const viewer = viewerRef.current;
       if (viewer) { viewer.clock.currentTime = JulianDate.fromDate(new Date()); viewer.clock.shouldAnimate = false; }
     },
-    resetCamera() { viewerRef.current?.camera.flyTo({ destination: CAMERA_DESTINATION, duration: 1 }); },
+    resetCamera() {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      viewer.trackedEntity = undefined;
+      if (viewModeRef.current === "fixed") viewer.camera.flyHome(1);
+      else viewer.camera.flyTo({ destination: CAMERA_DESTINATION, duration: 1 });
+    },
     flyToSelected() {
       const viewer = viewerRef.current;
       const id = selectedRef.current;
       if (!viewer || !id) return;
-      const entity = activeEntity(entitiesRef.current.get(id)?.orbit ?? [], viewer.clock.currentTime);
-      if (entity) void viewer.flyTo(entity, { duration: 1.2 });
+      const group = entitiesRef.current.get(id);
+      const entity = viewModeRef.current === "fixed"
+        ? group?.subpoint
+        : activeEntity(group?.inertialOrbit ?? [], viewer.clock.currentTime);
+      if (entity) viewer.trackedEntity = entity;
     }
   }), []);
 
@@ -157,6 +177,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
     viewer.scene.globe.baseColor = new Color(0.02, 0.06, 0.11, 1);
     viewer.scene.backgroundColor = new Color(0.01, 0.025, 0.06, 1);
     viewer.camera.setView({ destination: CAMERA_DESTINATION });
+    changeSceneMode(viewer, callbacksRef.current.viewMode, 0);
 
     let cancelled = false;
     let clickHandler: ScreenSpaceEventHandler | undefined;
@@ -301,6 +322,11 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
     updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode);
   }, [hiddenIds, layers, viewMode]);
 
-  return <div ref={containerRef} className="globe" aria-label="QZSS 3D地球表示" />;
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (viewer) changeSceneMode(viewer, viewMode);
+  }, [viewMode]);
+
+  return <div ref={containerRef} className="globe" aria-label="QZSS軌道表示" />;
 });
 

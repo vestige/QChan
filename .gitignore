@@ -5,6 +5,7 @@ __pycache__/
 node_modules/
 dist/
 *.tsbuildinfo
+.DS_Store
 
 # QZSS の実データおよび派生成果物はコミットしない
 data/

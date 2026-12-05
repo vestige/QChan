@@ -14,7 +14,7 @@ export function SatelliteDetail({ snapshot, timeZone, onFlyTo }: SatelliteDetail
   return (
     <section className="satellite-detail">
       <div className="detail-title"><div><p className="panel-label">SELECTED SATELLITE</p><h2>{snapshot.name}</h2></div><span>{snapshot.id}</span></div>
-      <button type="button" className="primary-button" onClick={onFlyTo}>この衛星へ移動</button>
+      <button type="button" className="primary-button" onClick={onFlyTo}>この衛星を追尾</button>
       <dl className="detail-grid">
         <div><dt>軌道種別</dt><dd>{snapshot.orbit}</dd></div>
         <div><dt>データ種別</dt><dd>{snapshot.predicted ? "予測" : "観測に基づく推定"}</dd></div>

@@ -30,7 +30,7 @@ export function LayerControls({ value, viewMode, onChange, onViewModeChange }: L
           <button type="button" className={viewMode === "fixed" ? "active" : ""} aria-pressed={viewMode === "fixed"} onClick={() => onViewModeChange("fixed")}>地球固定</button>
           <button type="button" className={viewMode === "inertial" ? "active" : ""} aria-pressed={viewMode === "inertial"} onClick={() => onViewModeChange("inertial")}>慣性</button>
         </div>
-        <p className="view-note">{viewMode === "fixed" ? "地表基準の軌跡（ECEF）" : "地球を周回する軌道（ICRF）"}</p>
+        <p className="view-note">{viewMode === "fixed" ? "2D地図・地表基準の軌跡（ECEF）" : "3D地球・周回軌道（ICRF）"}</p>
       </section>
       <section className="layer-controls">
         <p className="panel-label">LAYERS</p>
