@@ -16,10 +16,7 @@ from scripts.czml import build_czml, build_metadata
 from scripts.sp3 import load_sp3
 from scripts.time_systems import load_leap_seconds
 
-FICTIONAL_FIXTURES = {
-    Path("tests/fixtures/fictional_qzss.sp3").resolve(),
-    Path("demo/fictional_qzss.sp3").resolve(),
-}
+FICTIONAL_MARKER = "FICTIONAL PUBLIC DEMO - NOT REAL SATELLITE POSITIONS"
 
 
 def main() -> None:
@@ -33,8 +30,8 @@ def main() -> None:
         help="架空fixtureを公開デモ用メタデータとして出力します",
     )
     args = parser.parse_args()
-    if args.fictional_demo and args.input.resolve() not in FICTIONAL_FIXTURES:
-        parser.error("--fictional-demo はリポジトリ同梱の架空データにのみ使用できます")
+    if args.fictional_demo and FICTIONAL_MARKER not in args.input.read_text(encoding="ascii"):
+        parser.error("--fictional-demo には架空公開デモとして明記されたSP3だけを使用できます")
 
     data = load_sp3(args.input)
     leap_seconds = load_leap_seconds(args.leap_seconds)

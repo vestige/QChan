@@ -10,7 +10,7 @@ QZSS API は非商用目的で利用します。実際の SP3 と、それから
 
 リポジトリ内の `tests/fixtures/fictional_qzss.sp3` はテスト専用の架空データであり、実際の衛星位置ではありません。
 
-GitHub Pagesでは、`demo/fictional_qzss.sp3` の架空軌道からCI内で生成したデモだけを公開します。実SP3、実データから生成したCZML、metadataはPages artifactへ含めません。画面上部にも「架空デモデータ」であることを表示します。
+GitHub Pagesでは、CI内で数式生成した24時間分の架空軌道だけを公開します。実SP3、実データから生成したCZML、metadataはPages artifactへ含めません。画面上部にも「架空デモデータ」であることを表示します。
 
 ## 必要な環境
 

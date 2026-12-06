@@ -7,10 +7,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 
-ALLOWED_ORBIT_FILES = {
-    PurePosixPath("tests/fixtures/fictional_qzss.sp3"),
-    PurePosixPath("demo/fictional_qzss.sp3"),
-}
+ALLOWED_ORBIT_FILES = {PurePosixPath("tests/fixtures/fictional_qzss.sp3")}
 FORBIDDEN_DIRECTORIES = (PurePosixPath("data"), PurePosixPath("public/data"))
 FORBIDDEN_SUFFIXES = {".sp3", ".czml"}
 
