@@ -77,10 +77,14 @@ export default function App() {
     <main className="app-shell">
       <header className="app-header">
         <div><p className="eyebrow">QUASI-ZENITH SATELLITE SYSTEM</p><h1>QChan <span>Orbit Viewer</span></h1></div>
-        <div className={`load-state load-state--${state}`}><span aria-hidden="true" />{state === "loading" ? "読込中" : state === "ready" ? "LOCAL DATA READY" : "DATA ERROR"}</div>
+        <div className={`load-state load-state--${state}`}><span aria-hidden="true" />{state === "loading" ? "読込中" : state === "ready" ? metadata?.isDemo ? "FICTIONAL DEMO" : "LOCAL DATA READY" : "DATA ERROR"}</div>
       </header>
 
-      <section className="notice">公開軌道データをローカルで可視化しています。リアルタイムの衛星テレメトリではありません。</section>
+      <section className={`notice${metadata?.isDemo ? " notice--demo" : ""}`}>
+        {metadata?.isDemo
+          ? "架空のデモデータです。実際のみちびき・QZSSの衛星位置や運用状態を表すものではありません。"
+          : "公開軌道データをローカルで可視化しています。リアルタイムの衛星テレメトリではありません。"}
+      </section>
 
       <section className="workspace">
         <aside className="left-panel">

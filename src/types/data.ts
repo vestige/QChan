@@ -1,5 +1,6 @@
 export interface QzssMetadata {
   schemaVersion: string;
+  isDemo?: boolean;
   fetchedAt: string;
   provider: string;
   sourceUrl: string;

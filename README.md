@@ -10,6 +10,8 @@ QZSS API は非商用目的で利用します。実際の SP3 と、それから
 
 リポジトリ内の `tests/fixtures/fictional_qzss.sp3` はテスト専用の架空データであり、実際の衛星位置ではありません。
 
+GitHub Pagesでは、この架空fixtureからCI内で生成したデモだけを公開します。実SP3、実データから生成したCZML、metadataはPages artifactへ含めません。画面上部にも「架空デモデータ」であることを表示します。
+
 ## 必要な環境
 
 - Python 3.12.15
@@ -72,7 +74,7 @@ npm run build
 
 ## CI
 
-GitHub Actionsは、外部QZSS APIへ接続せずにPythonテスト、TypeScript型検査、フロントエンドテスト、データなしの本番ビルドを実行します。さらに、架空のテストfixtureを除くSP3、CZML、`data/`、`public/data/` がGitで追跡されていないことを検査します。Pagesへのデプロイ処理は含みません。
+GitHub Actionsは、外部QZSS APIへ接続せずにPythonテスト、TypeScript型検査、フロントエンドテスト、データなしの本番ビルドを実行します。さらに、架空のテストfixtureを除くSP3、CZML、`data/`、`public/data/` がGitで追跡されていないことを検査します。`main`へのpush時は架空fixtureをCI内でCZMLへ変換し、GitHub Pagesへデプロイします。
 
 ## ドキュメント
 

@@ -51,6 +51,7 @@ h1 span { color: #7f91a7; font-weight: 350; }
   background: rgba(13, 31, 49, 0.55);
   font-size: 0.78rem;
 }
+.notice--demo { color: #ffd99a; border-left-color: #f5b94c; background: rgba(73, 48, 16, 0.45); }
 
 .workspace {
   max-width: 1600px;

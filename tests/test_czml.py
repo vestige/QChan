@@ -37,4 +37,5 @@ def test_builds_metadata() -> None:
     assert metadata["satelliteIds"] == ["J02", "J07"]
     assert metadata["coordinateSystem"] == "JGS"
     assert metadata["containsPredictedData"] is True
+    assert metadata["isDemo"] is False
 

@@ -118,6 +118,7 @@ def build_metadata(
     end = max(qzs_to_utc(item.epoch, leap_seconds) for item in data.positions)
     return {
         "schemaVersion": "1.0",
+        "isDemo": False,
         "fetchedAt": _iso(fetched_at),
         "provider": "内閣府・準天頂衛星システムサービス株式会社 (QSS)",
         "sourceUrl": source_url,
