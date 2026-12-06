@@ -16,7 +16,10 @@ from scripts.czml import build_czml, build_metadata
 from scripts.sp3 import load_sp3
 from scripts.time_systems import load_leap_seconds
 
-FICTIONAL_FIXTURE = Path("tests/fixtures/fictional_qzss.sp3")
+FICTIONAL_FIXTURES = {
+    Path("tests/fixtures/fictional_qzss.sp3").resolve(),
+    Path("demo/fictional_qzss.sp3").resolve(),
+}
 
 
 def main() -> None:
@@ -30,8 +33,8 @@ def main() -> None:
         help="架空fixtureを公開デモ用メタデータとして出力します",
     )
     args = parser.parse_args()
-    if args.fictional_demo and args.input.resolve() != FICTIONAL_FIXTURE.resolve():
-        parser.error("--fictional-demo はリポジトリ同梱の架空fixtureにのみ使用できます")
+    if args.fictional_demo and args.input.resolve() not in FICTIONAL_FIXTURES:
+        parser.error("--fictional-demo はリポジトリ同梱の架空データにのみ使用できます")
 
     data = load_sp3(args.input)
     leap_seconds = load_leap_seconds(args.leap_seconds)
