@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
@@ -26,9 +27,12 @@ def _iso(value: datetime) -> str:
 def _segments(records: list[Position], interval: float) -> list[list[Position]]:
     result: list[list[Position]] = []
     for record in records:
-        if (
+        prediction_boundary = bool(result and record.predicted != result[-1][-1].predicted)
+        if prediction_boundary:
+            boundary = replace(result[-1][-1], predicted=record.predicted)
+            result.append([boundary, record])
+        elif (
             not result
-            or record.predicted != result[-1][-1].predicted
             or (record.epoch - result[-1][-1].epoch).total_seconds() > interval * 1.5
         ):
             result.append([record])

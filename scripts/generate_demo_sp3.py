@@ -9,9 +9,10 @@ import math
 from pathlib import Path
 
 
-INTERVAL_SECONDS = 900
+SIDEREAL_DAY_SECONDS = 86_164.0905
 SAMPLES_PER_DAY = 96
 SAMPLE_COUNT = 101
+INTERVAL_SECONDS = SIDEREAL_DAY_SECONDS / SAMPLES_PER_DAY
 ORBIT_RADIUS_KM = 42_164.0
 INCLINATION_RAD = math.radians(43.0)
 ASCENDING_NODE_RAD = math.radians(135.0)
@@ -46,7 +47,7 @@ def build_demo_sp3() -> str:
     start = datetime(2024, 1, 1)
     lines = [
         f"#cP2024  1  1  0  0  0.00000000{SAMPLE_COUNT:7d} ORBIT   JGS FIT  QSS",
-        f"## 2295  86400.00000000{float(INTERVAL_SECONDS):14.8f} 60310 0.0000000000000",
+        f"## 2295  86400.00000000{INTERVAL_SECONDS:14.8f} 60310 0.0000000000000",
         "+    2   J02J07  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0",
         "%c M  cc QZS ccc cccc cccc cccc cccc ccccc ccccc ccccc ccccc",
         "/* FICTIONAL PUBLIC DEMO - NOT REAL SATELLITE POSITIONS",
@@ -59,7 +60,8 @@ def build_demo_sp3() -> str:
         phase = math.tau * index / SAMPLES_PER_DAY
         predicted = index > SAMPLES_PER_DAY
         qzo_x, qzo_y, qzo_z = _qzo_ecef(phase)
-        lines.append(f"*  {epoch.year:4d} {epoch.month:2d} {epoch.day:2d} {epoch.hour:2d} {epoch.minute:2d} {epoch.second:2d}.00000000")
+        seconds = epoch.second + epoch.microsecond / 1_000_000
+        lines.append(f"*  {epoch.year:4d} {epoch.month:2d} {epoch.day:2d} {epoch.hour:2d} {epoch.minute:2d} {seconds:11.8f}")
         lines.append(_position_line("J02", qzo_x, qzo_y, qzo_z, predicted))
         lines.append(_position_line("J07", geo_x, geo_y, 0.1, predicted))
     lines.append("EOF")
