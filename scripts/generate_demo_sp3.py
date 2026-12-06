@@ -10,7 +10,8 @@ from pathlib import Path
 
 
 INTERVAL_SECONDS = 900
-SAMPLE_COUNT = 97
+SAMPLES_PER_DAY = 96
+SAMPLE_COUNT = 101
 ORBIT_RADIUS_KM = 42_164.0
 INCLINATION_RAD = math.radians(43.0)
 ASCENDING_NODE_RAD = math.radians(135.0)
@@ -55,8 +56,8 @@ def build_demo_sp3() -> str:
 
     for index in range(SAMPLE_COUNT):
         epoch = start + timedelta(seconds=index * INTERVAL_SECONDS)
-        phase = math.tau * index / (SAMPLE_COUNT - 1)
-        predicted = index >= SAMPLE_COUNT // 2
+        phase = math.tau * index / SAMPLES_PER_DAY
+        predicted = index > SAMPLES_PER_DAY
         qzo_x, qzo_y, qzo_z = _qzo_ecef(phase)
         lines.append(f"*  {epoch.year:4d} {epoch.month:2d} {epoch.day:2d} {epoch.hour:2d} {epoch.minute:2d} {epoch.second:2d}.00000000")
         lines.append(_position_line("J02", qzo_x, qzo_y, qzo_z, predicted))
