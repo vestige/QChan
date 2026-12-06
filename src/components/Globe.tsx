@@ -10,9 +10,7 @@ import "cesium/Build/Cesium/Widgets/widgets.css";
 
 import { ecefToGeodetic } from "../lib/coordinates";
 import { dataUrl } from "../lib/data";
-import { ecefToAzimuthElevation } from "../lib/topocentric";
 import { satelliteInfo, type SatelliteSnapshot } from "../types/satellite";
-import type { SatelliteSkyPosition, SkyTrackSegment } from "../types/sky";
 import type { LayerState, OrbitViewMode } from "./LayerControls";
 
 export interface GlobeHandle {
@@ -35,8 +33,6 @@ interface GlobeProps {
   onError: (message: string) => void;
   onSelect: (id: string) => void;
   onSnapshot: (snapshot: SatelliteSnapshot | null) => void;
-  onSkyPositions: (positions: SatelliteSkyPosition[]) => void;
-  onSkyTracks: (tracks: SkyTrackSegment[]) => void;
   onTimeChange: (time: Date, playing: boolean, speed: number) => void;
 }
 
@@ -50,7 +46,6 @@ interface SatelliteEntities {
 
 const CAMERA_DESTINATION = Cartesian3.fromDegrees(138, 32, 90_000_000);
 const FIXED_VIEW_RECTANGLE = Rectangle.fromDegrees(90, -50, 180, 70);
-const TOKYO_OBSERVER = { latitudeDeg: 35.6812, longitudeDeg: 139.7671, heightM: 40 };
 
 function showOverview(viewer: Viewer, viewMode: OrbitViewMode, duration: number): void {
   if (viewMode === "fixed") viewer.camera.flyTo({ destination: FIXED_VIEW_RECTANGLE, duration });
@@ -228,7 +223,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
         if (cancelled) return;
 
         const groups = new Map<string, SatelliteEntities>();
-        const skyTracks: SkyTrackSegment[] = [];
         for (const id of satelliteIds) groups.set(id, { orbit: [], inertialOrbit: [], groundTracks: [] });
         for (const entity of source.entities.values) {
           const id = entitySatelliteId(entity, viewer.clock.currentTime) ?? entitySatelliteId(entity, viewer.clock.startTime);
@@ -242,21 +236,12 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
             const stop = orbit.availability?.stop;
             if (!start || !stop || !orbit.position) continue;
             const projected: Cartesian3[] = [];
-            const skyPoints: SkyTrackSegment["points"] = [];
             let time = JulianDate.clone(start);
             while (JulianDate.lessThanOrEquals(time, stop)) {
               const position = orbit.position.getValue(time);
               const surface = position && Ellipsoid.WGS84.scaleToGeodeticSurface(position);
               if (surface) projected.push(Cartesian3.clone(surface));
-              if (position) skyPoints.push(ecefToAzimuthElevation({ xM: position.x, yM: position.y, zM: position.z }, TOKYO_OBSERVER));
               time = JulianDate.addSeconds(time, sampleIntervalSeconds, new JulianDate());
-            }
-            if (skyPoints.length > 1) {
-              skyTracks.push({
-                satelliteId: id,
-                predicted: Boolean(orbit.properties?.predicted?.getValue(start)),
-                points: skyPoints
-              });
             }
             if (projected.length > 1) {
               group.groundTracks.push(viewer.entities.add({
@@ -309,7 +294,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           });
         }
         entitiesRef.current = groups;
-        callbacksRef.current.onSkyTracks(skyTracks);
         updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers, callbacksRef.current.viewMode);
 
         clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -325,16 +309,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           lastUpdate = now;
           const date = JulianDate.toDate(clock.currentTime);
           callbacksRef.current.onTimeChange(date, clock.shouldAnimate, clock.multiplier);
-          const skyPositions: SatelliteSkyPosition[] = [];
-          for (const [satelliteId, group] of groups) {
-            const skyPosition = satellitePosition(group.orbit, clock.currentTime);
-            if (!skyPosition) continue;
-            skyPositions.push({
-              satelliteId,
-              ...ecefToAzimuthElevation({ xM: skyPosition.x, yM: skyPosition.y, zM: skyPosition.z }, TOKYO_OBSERVER)
-            });
-          }
-          callbacksRef.current.onSkyPositions(skyPositions);
           const id = selectedRef.current;
           if (!id) { callbacksRef.current.onSnapshot(null); return; }
           const entity = activeEntity(groups.get(id)?.orbit ?? [], clock.currentTime);

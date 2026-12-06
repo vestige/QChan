@@ -11,7 +11,6 @@ interface TimeControlsProps {
   onGoStart: () => void;
   onGoNow: () => void;
   onTimeZoneChange: (mode: TimeZoneMode) => void;
-  onResetCamera: () => void;
 }
 
 export function TimeControls(props: TimeControlsProps) {
@@ -21,7 +20,6 @@ export function TimeControls(props: TimeControlsProps) {
         <button type="button" className="transport-main" onClick={props.onPlayToggle}>{props.playing ? "一時停止" : "再生"}</button>
         <button type="button" onClick={props.onGoStart}>開始時刻</button>
         <button type="button" onClick={props.onGoNow}>現在時刻</button>
-        <button type="button" onClick={props.onResetCamera}>地球全体</button>
       </div>
       <div className="simulation-time">
         <span>SIMULATION TIME · {props.timeZone}</span>
