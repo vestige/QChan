@@ -5,14 +5,17 @@ import { Globe, type GlobeHandle } from "./components/Globe";
 import { LayerControls, type LayerState, type OrbitViewMode } from "./components/LayerControls";
 import { SatelliteDetail } from "./components/SatelliteDetail";
 import { SatelliteList } from "./components/SatelliteList";
+import { SkyPlot } from "./components/SkyPlot";
 import { TimeControls } from "./components/TimeControls";
 import { loadMetadata } from "./lib/data";
 import { isWithinRange, type TimeZoneMode } from "./lib/time";
 import type { QzssMetadata } from "./types/data";
 import type { SatelliteSnapshot } from "./types/satellite";
+import type { SatelliteSkyPosition, SkyTrackSegment } from "./types/sky";
 import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
+type FixedViewMode = "sky" | "map";
 const EMPTY_IDS: string[] = [];
 const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
 const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
@@ -27,6 +30,9 @@ export default function App() {
   const [snapshot, setSnapshot] = useState<SatelliteSnapshot | null>(null);
   const [layers, setLayers] = useState<LayerState>(FIXED_LAYERS);
   const [viewMode, setViewMode] = useState<OrbitViewMode>("fixed");
+  const [fixedView, setFixedView] = useState<FixedViewMode>("sky");
+  const [skyPositions, setSkyPositions] = useState<SatelliteSkyPosition[]>([]);
+  const [skyTracks, setSkyTracks] = useState<SkyTrackSegment[]>([]);
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(60);
@@ -101,8 +107,17 @@ export default function App() {
             onError={fail}
             onSelect={setSelectedId}
             onSnapshot={setSnapshot}
+            onSkyPositions={setSkyPositions}
+            onSkyTracks={setSkyTracks}
             onTimeChange={handleTimeChange}
           />
+          {viewMode === "fixed" && (
+            <div className="fixed-view-tabs" aria-label="地球固定表示">
+              <button type="button" className={fixedView === "sky" ? "active" : ""} onClick={() => setFixedView("sky")}>日本上空</button>
+              <button type="button" className={fixedView === "map" ? "active" : ""} onClick={() => setFixedView("map")}>地上軌跡</button>
+            </div>
+          )}
+          {viewMode === "fixed" && fixedView === "sky" && <SkyPlot positions={skyPositions} tracks={skyTracks} hiddenIds={hiddenIds} selectedId={selectedId} onSelect={setSelectedId} />}
           <div className="coordinate-badge">{viewMode === "fixed" ? "JGS · ECEF / FIXED" : "JGS ECEF → ICRF / INERTIAL"}</div>
           {state === "error" && <div className="error-card" role="alert"><strong>ローカル軌道データが見つかりません</strong><p>{error}</p><code>.venv/bin/python scripts/fetch_sp3.py</code><code>.venv/bin/python scripts/sp3_to_czml.py data/qzuXXXXD_HH.sp3</code></div>}
         </div>
