@@ -95,7 +95,7 @@ export default function App() {
         <aside className="left-panel">
           <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />
           <LayerControls value={layers} viewMode={viewMode} imageryMode={imageryMode} onChange={setLayers} onViewModeChange={changeViewMode} onImageryModeChange={setImageryMode} />
-          <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={() => globeRef.current?.flyToObserver()} />
+          <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={(location) => globeRef.current?.flyToObserver(location)} />
         </aside>
 
         <div className="globe-panel">

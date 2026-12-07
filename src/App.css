@@ -1,14 +1,18 @@
 .app-shell {
-  min-height: 100vh;
-  padding: 22px;
+  height: 100dvh;
+  min-height: 640px;
+  padding: clamp(12px, 1.4vw, 22px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background:
     radial-gradient(circle at 70% -20%, rgba(32, 116, 172, 0.18), transparent 42%),
     #050b14;
 }
 
 .app-header {
-  max-width: 1600px;
-  margin: 0 auto 14px;
+  width: 100%;
+  margin: 0 0 14px;
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -43,8 +47,8 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .load-state--error span { background: #ff6678; }
 
 .notice {
-  max-width: 1600px;
-  margin: 0 auto 14px;
+  width: 100%;
+  margin: 0 0 14px;
   padding: 9px 13px;
   color: #91a7bd;
   border-left: 2px solid #2a9ac2;
@@ -55,18 +59,18 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .notice--demo { color: #ffd99a; border-left-color: #f5b94c; background: rgba(73, 48, 16, 0.45); }
 
 .workspace {
-  max-width: 1600px;
-  min-height: calc(100vh - 145px);
-  margin: 0 auto;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 360px;
-  grid-template-rows: minmax(680px, calc(100vh - 235px)) auto;
+  grid-template-columns: clamp(250px, 16vw, 300px) minmax(0, 1fr) clamp(330px, 20vw, 390px);
+  grid-template-rows: minmax(0, 1fr) auto;
   border: 1px solid #1d3046;
   background: #07111f;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
 }
 
-.globe-panel { position: relative; min-height: 680px; overflow: hidden; border-inline: 1px solid #1d3046; }
+.globe-panel { position: relative; min-height: 0; overflow: hidden; border-inline: 1px solid #1d3046; }
 .globe { position: absolute; inset: 0; }
 .globe .cesium-viewer, .globe .cesium-viewer-cesiumWidgetContainer, .globe .cesium-widget, .globe canvas { width: 100%; height: 100%; }
 
@@ -178,6 +182,13 @@ h1 span { color: #7f91a7; font-weight: 350; }
 
 .observer-panel { margin-top: 24px; padding-top: 20px; border-top: 1px solid #1a2c41; }
 .observer-panel h2 { margin: 0 0 12px; font-size: 1rem; }
+.location-search { margin-bottom: 13px; }
+.location-search > label { display: block; margin-bottom: 5px; color: #9eb2c5; font-size: 0.76rem; }
+.location-search > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.location-search input { min-width: 0; padding: 9px; color: #e5f2ff; border: 1px solid #29445d; background: #07121f; font-size: 0.76rem; }
+.location-search button { padding: 9px 12px; color: #c8f1ff; border: 1px solid #28617c; border-left: 0; background: #0c2b40; cursor: pointer; font-size: 0.76rem; }
+.location-search button:hover { background: #103b51; }
+.location-search > p { margin: 6px 0 0; color: #ff9aa6; font-size: 0.7rem; line-height: 1.45; }
 .observer-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .observer-inputs label { color: #9eb2c5; font-size: 0.76rem; }
 .observer-inputs input { width: 100%; margin-top: 5px; padding: 8px; color: #e5f2ff; border: 1px solid #29445d; background: #07121f; font: 0.78rem/1 ui-monospace, monospace; }
@@ -191,10 +202,10 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .pass-list span { color: #66d1ef; white-space: nowrap; }
 
 @media (max-width: 900px) {
-  .app-shell { padding: 12px; }
+  .app-shell { height: auto; min-height: 100vh; padding: 12px; overflow: visible; }
   .app-header { align-items: center; }
   .eyebrow { display: none; }
-  .workspace { grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: minmax(650px, 70vh) auto auto; }
+  .workspace { flex: none; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: minmax(650px, 70vh) auto auto; }
   .globe-panel { min-height: 65vh; border-right: 0; border-bottom: 1px solid #1d3046; }
   .data-panel { min-height: auto; grid-column: 1 / -1; }
   .time-controls { grid-column: 1 / -1; grid-template-columns: 1fr; justify-items: center; }

@@ -22,7 +22,7 @@ export interface GlobeHandle {
   goToNow: () => void;
   resetCamera: () => void;
   flyToSelected: () => void;
-  flyToObserver: () => void;
+  flyToObserver: (location?: ObserverLocation) => void;
 }
 
 interface GlobeProps {
@@ -186,11 +186,11 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
         : activeEntity(group?.inertialOrbit ?? [], viewer.clock.currentTime);
       if (entity) viewer.trackedEntity = entity;
     },
-    flyToObserver() {
+    flyToObserver(location) {
       const viewer = viewerRef.current;
       if (!viewer) return;
       viewer.trackedEntity = undefined;
-      const { latitudeDeg, longitudeDeg } = callbacksRef.current.observer;
+      const { latitudeDeg, longitudeDeg } = location ?? callbacksRef.current.observer;
       if (viewModeRef.current === "fixed") {
         viewer.camera.flyTo({ destination: Rectangle.fromDegrees(longitudeDeg - 0.08, latitudeDeg - 0.05, longitudeDeg + 0.08, latitudeDeg + 0.05), duration: 1 });
       } else {
