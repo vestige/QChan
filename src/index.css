@@ -4,6 +4,8 @@
   background: #050b14;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  font-size: 17px;
+  line-height: 1.55;
 }
 
 * { box-sizing: border-box; }

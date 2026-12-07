@@ -1,17 +1,19 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   ArcType, buildModuleUrl, CallbackPositionProperty, CallbackProperty, Cartesian2, Cartesian3,
-  ClockRange, Color, ColorMaterialProperty, ConstantProperty, CzmlDataSource,
+  ClockRange, Color, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, CzmlDataSource,
   Ellipsoid, EllipsoidTerrainProvider, Entity, Ion, JulianDate, LagrangePolynomialApproximation, Matrix3,
-  Rectangle, ReferenceFrame, SampledPositionProperty, SceneMode, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
+  OpenStreetMapImageryProvider, Rectangle, ReferenceFrame, SampledPositionProperty, SceneMode, ScreenSpaceEventHandler, ScreenSpaceEventType, TimeInterval,
   TileMapServiceImageryProvider, Transforms, Viewer
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 
 import { ecefToGeodetic } from "../lib/coordinates";
 import { dataUrl } from "../lib/data";
+import { findPasses, type OrbitSample, type SatellitePass } from "../lib/passes";
 import { satelliteInfo, type SatelliteSnapshot } from "../types/satellite";
-import type { LayerState, OrbitViewMode } from "./LayerControls";
+import type { ImageryMode, LayerState, OrbitViewMode } from "./LayerControls";
+import type { ObserverLocation } from "./ObserverPanel";
 
 export interface GlobeHandle {
   setPlaying: (playing: boolean) => void;
@@ -20,6 +22,7 @@ export interface GlobeHandle {
   goToNow: () => void;
   resetCamera: () => void;
   flyToSelected: () => void;
+  flyToObserver: () => void;
 }
 
 interface GlobeProps {
@@ -29,11 +32,14 @@ interface GlobeProps {
   layers: LayerState;
   viewMode: OrbitViewMode;
   sampleIntervalSeconds: number;
+  imageryMode: ImageryMode;
+  observer: ObserverLocation;
   onReady: () => void;
   onError: (message: string) => void;
   onSelect: (id: string) => void;
   onSnapshot: (snapshot: SatelliteSnapshot | null) => void;
   onTimeChange: (time: Date, playing: boolean, speed: number) => void;
+  onPasses: (passes: SatellitePass[]) => void;
 }
 
 interface SatelliteEntities {
@@ -141,13 +147,14 @@ function buildInertialPosition(entity: Entity, sampleIntervalSeconds: number): S
 }
 
 export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
-  const { satelliteIds, selectedId, hiddenIds, layers, viewMode, sampleIntervalSeconds } = props;
+  const { satelliteIds, selectedId, hiddenIds, layers, viewMode, sampleIntervalSeconds, imageryMode, observer } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const entitiesRef = useRef(new Map<string, SatelliteEntities>());
   const selectedRef = useRef(selectedId);
   const viewModeRef = useRef(viewMode);
   const callbacksRef = useRef(props);
+  const [entitiesVersion, setEntitiesVersion] = useState(0);
   selectedRef.current = selectedId;
   viewModeRef.current = viewMode;
   callbacksRef.current = props;
@@ -178,6 +185,17 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
         ? group?.subpoint
         : activeEntity(group?.inertialOrbit ?? [], viewer.clock.currentTime);
       if (entity) viewer.trackedEntity = entity;
+    },
+    flyToObserver() {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      viewer.trackedEntity = undefined;
+      const { latitudeDeg, longitudeDeg } = callbacksRef.current.observer;
+      if (viewModeRef.current === "fixed") {
+        viewer.camera.flyTo({ destination: Rectangle.fromDegrees(longitudeDeg - 0.08, latitudeDeg - 0.05, longitudeDeg + 0.08, latitudeDeg + 0.05), duration: 1 });
+      } else {
+        viewer.camera.flyTo({ destination: Cartesian3.fromDegrees(longitudeDeg, latitudeDeg, 150_000), duration: 1 });
+      }
     }
   }), []);
 
@@ -201,7 +219,12 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
     let lastUpdate = 0;
     void (async () => {
       try {
-        const imagery = await TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"));
+        const imagery = callbacksRef.current.imageryMode === "detailed"
+          ? new OpenStreetMapImageryProvider({
+            url: "https://tile.openstreetmap.org/",
+            credit: "© OpenStreetMap contributors"
+          })
+          : await TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"));
         if (cancelled) return;
         viewer.imageryLayers.addImageryProvider(imagery);
         const source = await CzmlDataSource.load(dataUrl("qzss.czml"));
@@ -294,6 +317,13 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           });
         }
         entitiesRef.current = groups;
+        viewer.entities.add({
+          id: "observer-location",
+          position: Cartesian3.fromDegrees(callbacksRef.current.observer.longitudeDeg, callbacksRef.current.observer.latitudeDeg),
+          point: { pixelSize: 11, color: Color.WHITE, outlineColor: Color.fromCssColorString("#0b88b5"), outlineWidth: 3 },
+          label: { text: "観測地点", fillColor: Color.WHITE, pixelOffset: new Cartesian2(12, -14) }
+        });
+        setEntitiesVersion((value) => value + 1);
         updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers, callbacksRef.current.viewMode);
 
         clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -335,6 +365,46 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
       if (!viewer.isDestroyed()) viewer.destroy();
     };
   }, [sampleIntervalSeconds, satelliteIds]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || entitiesVersion === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const provider = imageryMode === "detailed"
+        ? new OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/", credit: "© OpenStreetMap contributors" })
+        : await TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII"));
+      if (cancelled || viewer.isDestroyed()) return;
+      viewer.imageryLayers.removeAll();
+      viewer.imageryLayers.addImageryProvider(provider);
+    })();
+    return () => { cancelled = true; };
+  }, [imageryMode, entitiesVersion]);
+
+  useEffect(() => {
+    const marker = viewerRef.current?.entities.getById("observer-location");
+    if (marker) marker.position = new ConstantPositionProperty(Cartesian3.fromDegrees(observer.longitudeDeg, observer.latitudeDeg));
+  }, [observer, entitiesVersion]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    const group = selectedId ? entitiesRef.current.get(selectedId) : undefined;
+    if (!viewer || !group || entitiesVersion === 0) {
+      props.onPasses([]);
+      return;
+    }
+    const samples: OrbitSample[] = [];
+    const stepSeconds = Math.min(120, Math.max(30, sampleIntervalSeconds / 4));
+    let time = JulianDate.clone(viewer.clock.startTime);
+    while (JulianDate.lessThanOrEquals(time, viewer.clock.stopTime)) {
+      const position = satellitePosition(group.orbit, time);
+      if (position) samples.push({ time: JulianDate.toDate(time), xM: position.x, yM: position.y, zM: position.z });
+      time = JulianDate.addSeconds(time, stepSeconds, new JulianDate());
+    }
+    const upcoming = findPasses(samples, observer.latitudeDeg, observer.longitudeDeg)
+      .filter((pass) => pass.end >= JulianDate.toDate(viewer.clock.currentTime));
+    props.onPasses(upcoming);
+  }, [selectedId, observer, sampleIntervalSeconds, entitiesVersion, props.onPasses]);
 
   useEffect(() => {
     updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode);

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DataStatus } from "./components/DataStatus";
 import { Globe, type GlobeHandle } from "./components/Globe";
-import { LayerControls, type LayerState, type OrbitViewMode } from "./components/LayerControls";
+import { LayerControls, type ImageryMode, type LayerState, type OrbitViewMode } from "./components/LayerControls";
+import { ObserverPanel, type ObserverLocation } from "./components/ObserverPanel";
 import { SatelliteDetail } from "./components/SatelliteDetail";
 import { SatelliteList } from "./components/SatelliteList";
 import { TimeControls } from "./components/TimeControls";
@@ -10,6 +11,7 @@ import { loadMetadata } from "./lib/data";
 import { isWithinRange, type TimeZoneMode } from "./lib/time";
 import type { QzssMetadata } from "./types/data";
 import type { SatelliteSnapshot } from "./types/satellite";
+import type { SatellitePass } from "./lib/passes";
 import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
@@ -31,6 +33,9 @@ export default function App() {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(60);
   const [timeZone, setTimeZone] = useState<TimeZoneMode>("UTC");
+  const [imageryMode, setImageryMode] = useState<ImageryMode>("detailed");
+  const [observer, setObserver] = useState<ObserverLocation>({ latitudeDeg: 35.6812, longitudeDeg: 139.7671 });
+  const [passes, setPasses] = useState<SatellitePass[]>([]);
 
   const fail = useCallback((message: string) => { setError(message); setState("error"); }, []);
   const ready = useCallback(() => setState("ready"), []);
@@ -89,7 +94,8 @@ export default function App() {
       <section className="workspace">
         <aside className="left-panel">
           <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />
-          <LayerControls value={layers} viewMode={viewMode} onChange={setLayers} onViewModeChange={changeViewMode} />
+          <LayerControls value={layers} viewMode={viewMode} imageryMode={imageryMode} onChange={setLayers} onViewModeChange={changeViewMode} onImageryModeChange={setImageryMode} />
+          <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={() => globeRef.current?.flyToObserver()} />
         </aside>
 
         <div className="globe-panel">
@@ -101,11 +107,14 @@ export default function App() {
             layers={layers}
             viewMode={viewMode}
             sampleIntervalSeconds={metadata?.sampleIntervalSeconds ?? 900}
+            imageryMode={imageryMode}
+            observer={observer}
             onReady={ready}
             onError={fail}
             onSelect={setSelectedId}
             onSnapshot={setSnapshot}
             onTimeChange={handleTimeChange}
+            onPasses={setPasses}
           />
           <button type="button" className="view-reset" onClick={() => globeRef.current?.resetCamera()}>
             {viewMode === "fixed" ? "2D表示をリセット" : "3D表示をリセット"}
