@@ -222,11 +222,11 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
     inertialReferencesRef.current = [
       viewer.entities.add({
         id: "inertial-equator-reference", show: callbacksRef.current.viewMode === "inertial",
-        polyline: { positions: equatorPositions, width: 1, material: new ColorMaterialProperty(Color.CYAN.withAlpha(0.2)) }
+        polyline: { positions: equatorPositions, width: 1, arcType: ArcType.NONE, material: new ColorMaterialProperty(Color.CYAN.withAlpha(0.2)) }
       }),
       viewer.entities.add({
         id: "inertial-axis-reference", show: callbacksRef.current.viewMode === "inertial",
-        polyline: { positions: [new Cartesian3(0, 0, -52_000_000), new Cartesian3(0, 0, 52_000_000)], width: 1.5, material: new ColorMaterialProperty(Color.WHITE.withAlpha(0.28)) }
+        polyline: { positions: [new Cartesian3(0, 0, -52_000_000), new Cartesian3(0, 0, 52_000_000)], width: 1.5, arcType: ArcType.NONE, material: new ColorMaterialProperty(Color.WHITE.withAlpha(0.28)) }
       })
     ];
     changeSceneMode(viewer, callbacksRef.current.viewMode, 0);
