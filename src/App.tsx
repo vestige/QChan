@@ -6,12 +6,13 @@ import { LayerControls, type ImageryMode, type LayerState, type OrbitViewMode } 
 import { ObserverPanel, type ObserverLocation } from "./components/ObserverPanel";
 import { SatelliteDetail } from "./components/SatelliteDetail";
 import { SatelliteList } from "./components/SatelliteList";
+import { SkyPlot } from "./components/SkyPlot";
 import { TimeControls } from "./components/TimeControls";
 import { loadMetadata } from "./lib/data";
 import { isWithinRange, type TimeZoneMode } from "./lib/time";
 import type { QzssMetadata } from "./types/data";
 import type { SatelliteSnapshot } from "./types/satellite";
-import type { SatellitePass } from "./lib/passes";
+import type { OrbitSample, SatellitePass } from "./lib/passes";
 import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
@@ -20,6 +21,7 @@ type ControlTab = "satellites" | "display" | "observer";
 const EMPTY_IDS: string[] = [];
 const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
 const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
+const OBSERVER_LAYERS: LayerState = { orbits: false, groundTracks: false, subpoints: false, connectors: false };
 
 export default function App() {
   const globeRef = useRef<GlobeHandle>(null);
@@ -40,6 +42,7 @@ export default function App() {
   const [passes, setPasses] = useState<SatellitePass[]>([]);
   const [detailTab, setDetailTab] = useState<DetailTab>("satellite");
   const [controlTab, setControlTab] = useState<ControlTab>("satellites");
+  const [orbitSamples, setOrbitSamples] = useState<OrbitSample[]>([]);
 
   const fail = useCallback((message: string) => { setError(message); setState("error"); }, []);
   const ready = useCallback(() => setState("ready"), []);
@@ -71,7 +74,7 @@ export default function App() {
 
   const changeViewMode = useCallback((mode: OrbitViewMode) => {
     setViewMode(mode);
-    setLayers(mode === "fixed" ? FIXED_LAYERS : INERTIAL_LAYERS);
+    setLayers(mode === "fixed" ? FIXED_LAYERS : mode === "observer" ? OBSERVER_LAYERS : INERTIAL_LAYERS);
   }, []);
 
   const togglePlaying = () => {
@@ -126,11 +129,13 @@ export default function App() {
             onSnapshot={setSnapshot}
             onTimeChange={handleTimeChange}
             onPasses={setPasses}
+            onOrbitSamples={setOrbitSamples}
           />
-          <button type="button" className="view-reset" onClick={() => globeRef.current?.resetCamera()}>
+          {viewMode === "observer" && <SkyPlot satelliteId={selectedId} samples={orbitSamples} snapshot={snapshot} observer={observer} />}
+          {viewMode !== "observer" && <button type="button" className="view-reset" onClick={() => globeRef.current?.resetCamera()}>
             {viewMode === "fixed" ? "2D表示をリセット" : "3D表示をリセット"}
-          </button>
-          <div className="coordinate-badge">{viewMode === "fixed" ? "JGS · ECEF / FIXED" : "JGS ECEF → ICRF / INERTIAL"}</div>
+          </button>}
+          <div className="coordinate-badge">{viewMode === "fixed" ? "JGS · ECEF / FIXED" : viewMode === "observer" ? "TOPOCENTRIC · AZ / EL" : "JGS ECEF → ICRF / INERTIAL"}</div>
           {state === "error" && <div className="error-card" role="alert"><strong>ローカル軌道データが見つかりません</strong><p>{error}</p><code>.venv/bin/python scripts/fetch_sp3.py</code><code>.venv/bin/python scripts/sp3_to_czml.py data/qzuXXXXD_HH.sp3</code></div>}
         </div>
 

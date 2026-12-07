@@ -52,6 +52,34 @@ export function elevationDegFromEcef(
   return Math.atan2(up, Math.hypot(east, north)) * TO_DEGREES;
 }
 
+export interface HorizontalPosition {
+  azimuthDeg: number;
+  elevationDeg: number;
+}
+
+export function horizontalPositionFromEcef(
+  satellite: EcefPosition,
+  observerLatitudeDeg: number,
+  observerLongitudeDeg: number,
+  observerHeightM = 0
+): HorizontalPosition {
+  const observer = geodeticToEcef(observerLatitudeDeg, observerLongitudeDeg, observerHeightM);
+  const latitude = observerLatitudeDeg * TO_RADIANS;
+  const longitude = observerLongitudeDeg * TO_RADIANS;
+  const dx = satellite.xM - observer.xM;
+  const dy = satellite.yM - observer.yM;
+  const dz = satellite.zM - observer.zM;
+  const east = -Math.sin(longitude) * dx + Math.cos(longitude) * dy;
+  const north = -Math.sin(latitude) * Math.cos(longitude) * dx
+    - Math.sin(latitude) * Math.sin(longitude) * dy
+    + Math.cos(latitude) * dz;
+  const up = Math.cos(latitude) * Math.cos(longitude) * dx
+    + Math.cos(latitude) * Math.sin(longitude) * dy
+    + Math.sin(latitude) * dz;
+  const azimuthDeg = (Math.atan2(east, north) * TO_DEGREES + 360) % 360;
+  return { azimuthDeg, elevationDeg: Math.atan2(up, Math.hypot(east, north)) * TO_DEGREES };
+}
+
 export function ecefToGeodetic({ xM, yM, zM }: EcefPosition): GeodeticPosition {
   const horizontal = Math.hypot(xM, yM);
   const longitude = Math.atan2(yM, xM);

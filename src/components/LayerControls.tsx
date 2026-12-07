@@ -5,7 +5,7 @@ export interface LayerState {
   connectors: boolean;
 }
 
-export type OrbitViewMode = "fixed" | "inertial";
+export type OrbitViewMode = "fixed" | "observer" | "inertial";
 export type ImageryMode = "detailed" | "bundled";
 
 interface LayerControlsProps {
@@ -29,11 +29,12 @@ export function LayerControls({ value, viewMode, imageryMode, onChange, onViewMo
     <>
       <section className="view-controls">
         <p className="panel-label">REFERENCE FRAME</p>
-        <div className="view-mode" aria-label="軌道表示座標系">
+        <div className="view-mode view-mode--three" aria-label="軌道表示座標系">
           <button type="button" className={viewMode === "fixed" ? "active" : ""} aria-pressed={viewMode === "fixed"} onClick={() => onViewModeChange("fixed")}>地球固定</button>
+          <button type="button" className={viewMode === "observer" ? "active" : ""} aria-pressed={viewMode === "observer"} onClick={() => onViewModeChange("observer")}>観測地点</button>
           <button type="button" className={viewMode === "inertial" ? "active" : ""} aria-pressed={viewMode === "inertial"} onClick={() => onViewModeChange("inertial")}>慣性</button>
         </div>
-        <p className="view-note">{viewMode === "fixed" ? "2D地図・地表基準の軌跡（ECEF）" : "3D地球・周回軌道（ICRF）"}</p>
+        <p className="view-note">{viewMode === "fixed" ? "2D地図・地表基準の8の字（ECEF）" : viewMode === "observer" ? "観測地点から見上げた方位・仰角" : "3D地球・宇宙空間の周回軌道（ICRF）"}</p>
       </section>
       <section className="imagery-controls">
         <p className="panel-label">BASE MAP</p>
