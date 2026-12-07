@@ -16,6 +16,7 @@ import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
 type DetailTab = "satellite" | "data";
+type ControlTab = "satellites" | "display" | "observer";
 const EMPTY_IDS: string[] = [];
 const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
 const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
@@ -38,6 +39,7 @@ export default function App() {
   const [observer, setObserver] = useState<ObserverLocation>({ latitudeDeg: 35.6812, longitudeDeg: 139.7671 });
   const [passes, setPasses] = useState<SatellitePass[]>([]);
   const [detailTab, setDetailTab] = useState<DetailTab>("satellite");
+  const [controlTab, setControlTab] = useState<ControlTab>("satellites");
 
   const fail = useCallback((message: string) => { setError(message); setState("error"); }, []);
   const ready = useCallback(() => setState("ready"), []);
@@ -95,9 +97,16 @@ export default function App() {
 
       <section className="workspace">
         <aside className="left-panel">
-          <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />
-          <LayerControls value={layers} viewMode={viewMode} imageryMode={imageryMode} onChange={setLayers} onViewModeChange={changeViewMode} onImageryModeChange={setImageryMode} />
-          <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={(location) => globeRef.current?.flyToObserver(location)} />
+          <div className="control-tabs" role="tablist" aria-label="表示操作">
+            <button type="button" role="tab" aria-selected={controlTab === "satellites"} className={controlTab === "satellites" ? "active" : ""} onClick={() => setControlTab("satellites")}>衛星</button>
+            <button type="button" role="tab" aria-selected={controlTab === "display"} className={controlTab === "display" ? "active" : ""} onClick={() => setControlTab("display")}>表示</button>
+            <button type="button" role="tab" aria-selected={controlTab === "observer"} className={controlTab === "observer" ? "active" : ""} onClick={() => setControlTab("observer")}>観測地点</button>
+          </div>
+          <div className="control-tab-content" role="tabpanel">
+            {controlTab === "satellites" && <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />}
+            {controlTab === "display" && <LayerControls value={layers} viewMode={viewMode} imageryMode={imageryMode} onChange={setLayers} onViewModeChange={changeViewMode} onImageryModeChange={setImageryMode} />}
+            {controlTab === "observer" && <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={(location) => globeRef.current?.flyToObserver(location)} />}
+          </div>
         </aside>
 
         <div className="globe-panel">

@@ -12,7 +12,8 @@
 
 .app-header {
   width: 100%;
-  margin: 0 0 14px;
+  max-width: 1600px;
+  margin: 0 auto 14px;
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -48,7 +49,8 @@ h1 span { color: #7f91a7; font-weight: 350; }
 
 .notice {
   width: 100%;
-  margin: 0 0 14px;
+  max-width: 1600px;
+  margin: 0 auto 14px;
   padding: 9px 13px;
   color: #91a7bd;
   border-left: 2px solid #2a9ac2;
@@ -111,7 +113,7 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .error-card code { display: block; margin-top: 8px; padding: 8px; overflow-x: auto; color: #72d8f4; background: #030a12; font-size: 0.72rem; }
 
 .left-panel, .data-panel { min-width: 0; }
-.left-panel { overflow: auto; }
+.left-panel { overflow: hidden; }
 .data-panel { overflow: hidden; }
 .left-panel { padding: 22px 16px; background: #091522; }
 .data-panel { padding: 24px 20px; background: linear-gradient(180deg, rgba(13, 29, 47, 0.96), rgba(7, 17, 31, 0.98)); }
@@ -167,6 +169,13 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .detail-grid dt { color: #8ca1b6; font-size: 0.72rem; }
 .detail-grid dd { margin: 4px 0 0; color: #d8e7f6; font: 0.8rem/1.55 ui-monospace, monospace; }
 .data-status-section { margin-top: 22px; }
+
+.control-tabs { display: grid; grid-template-columns: 0.8fr 0.8fr 1.4fr; margin: -6px 0 22px; }
+.control-tabs button { min-width: 0; padding: 10px 4px; color: #91a7bb; border: 1px solid #29445d; background: #091725; cursor: pointer; font-size: 0.76rem; white-space: nowrap; }
+.control-tabs button + button { border-left: 0; }
+.control-tabs button.active { color: #d7f6ff; border-color: #34718c; background: #103b51; }
+.control-tab-content { min-height: 0; overflow: hidden; }
+.control-tab-content .view-controls, .control-tab-content .observer-panel { margin-top: 0; padding-top: 0; border-top: 0; }
 
 .detail-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: -8px 0 22px; }
 .detail-tabs button { padding: 10px 8px; color: #91a7bb; border: 1px solid #29445d; background: #091725; cursor: pointer; font-size: 0.8rem; }
