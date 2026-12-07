@@ -15,6 +15,7 @@ import type { SatellitePass } from "./lib/passes";
 import "./App.css";
 
 type LoadState = "loading" | "ready" | "error";
+type DetailTab = "satellite" | "data";
 const EMPTY_IDS: string[] = [];
 const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
 const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
@@ -36,6 +37,7 @@ export default function App() {
   const [imageryMode, setImageryMode] = useState<ImageryMode>("detailed");
   const [observer, setObserver] = useState<ObserverLocation>({ latitudeDeg: 35.6812, longitudeDeg: 139.7671 });
   const [passes, setPasses] = useState<SatellitePass[]>([]);
+  const [detailTab, setDetailTab] = useState<DetailTab>("satellite");
 
   const fail = useCallback((message: string) => { setError(message); setState("error"); }, []);
   const ready = useCallback(() => setState("ready"), []);
@@ -124,9 +126,20 @@ export default function App() {
         </div>
 
         <aside className="data-panel">
-          <SatelliteDetail snapshot={snapshot} timeZone={timeZone} onFlyTo={() => globeRef.current?.flyToSelected()} />
-          <div className="data-status-section"><p className="panel-label">DATA STATUS</p><DataStatus metadata={metadata} /></div>
-          <div className="legend"><span><i className="observed" />観測に基づく推定軌道</span><span><i className="predicted" />予測軌道</span></div>
+          <div className="detail-tabs" role="tablist" aria-label="詳細情報">
+            <button type="button" role="tab" aria-selected={detailTab === "satellite"} className={detailTab === "satellite" ? "active" : ""} onClick={() => setDetailTab("satellite")}>衛星情報</button>
+            <button type="button" role="tab" aria-selected={detailTab === "data"} className={detailTab === "data" ? "active" : ""} onClick={() => setDetailTab("data")}>データ情報</button>
+          </div>
+          <div className="detail-tab-content" role="tabpanel">
+            {detailTab === "satellite" ? (
+              <SatelliteDetail snapshot={snapshot} timeZone={timeZone} onFlyTo={() => globeRef.current?.flyToSelected()} />
+            ) : (
+              <>
+                <div className="data-status-section"><p className="panel-label">DATA STATUS</p><DataStatus metadata={metadata} /></div>
+                <div className="legend"><span><i className="observed" />観測に基づく推定軌道</span><span><i className="predicted" />予測軌道</span></div>
+              </>
+            )}
+          </div>
         </aside>
 
         <TimeControls
