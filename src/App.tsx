@@ -20,7 +20,7 @@ type DetailTab = "satellite" | "data";
 type ControlTab = "satellites" | "display" | "observer";
 const EMPTY_IDS: string[] = [];
 const FIXED_LAYERS: LayerState = { orbits: false, groundTracks: true, subpoints: true, connectors: false };
-const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: false };
+const INERTIAL_LAYERS: LayerState = { orbits: true, groundTracks: false, subpoints: true, connectors: true };
 const OBSERVER_LAYERS: LayerState = { orbits: false, groundTracks: false, subpoints: false, connectors: false };
 
 export default function App() {

@@ -106,9 +106,10 @@ function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set
       if (entity.label) entity.label.show = new ConstantProperty(visible && viewMode === "inertial");
       if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "inertial");
     }
-    for (const entity of group.groundTracks) entity.show = visible && layers.groundTracks && viewMode === "fixed";
-    if (group.subpoint) group.subpoint.show = visible && layers.subpoints && viewMode === "fixed";
-    if (group.connector) group.connector.show = visible && layers.connectors && viewMode === "fixed";
+    const showMapLayers = viewMode !== "observer";
+    for (const entity of group.groundTracks) entity.show = visible && layers.groundTracks && showMapLayers;
+    if (group.subpoint) group.subpoint.show = visible && layers.subpoints && showMapLayers;
+    if (group.connector) group.connector.show = visible && layers.connectors && showMapLayers;
   }
 }
 
@@ -153,7 +154,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const entitiesRef = useRef(new Map<string, SatelliteEntities>());
-  const inertialReferencesRef = useRef<Entity[]>([]);
   const selectedRef = useRef(selectedId);
   const viewModeRef = useRef(viewMode);
   const callbacksRef = useRef(props);
@@ -215,20 +215,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
     viewer.scene.globe.baseColor = new Color(0.02, 0.06, 0.11, 1);
     viewer.scene.backgroundColor = new Color(0.01, 0.025, 0.06, 1);
     viewer.camera.setView({ destination: CAMERA_DESTINATION });
-    const equatorPositions = Array.from({ length: 129 }, (_, index) => {
-      const angle = Math.PI * 2 * index / 128;
-      return new Cartesian3(Math.cos(angle) * 42_164_000, Math.sin(angle) * 42_164_000, 0);
-    });
-    inertialReferencesRef.current = [
-      viewer.entities.add({
-        id: "inertial-equator-reference", show: callbacksRef.current.viewMode === "inertial",
-        polyline: { positions: equatorPositions, width: 1, arcType: ArcType.NONE, material: new ColorMaterialProperty(Color.CYAN.withAlpha(0.2)) }
-      }),
-      viewer.entities.add({
-        id: "inertial-axis-reference", show: callbacksRef.current.viewMode === "inertial",
-        polyline: { positions: [new Cartesian3(0, 0, -52_000_000), new Cartesian3(0, 0, 52_000_000)], width: 1.5, arcType: ArcType.NONE, material: new ColorMaterialProperty(Color.WHITE.withAlpha(0.28)) }
-      })
-    ];
     changeSceneMode(viewer, callbacksRef.current.viewMode, 0);
 
     let cancelled = false;
@@ -379,7 +365,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
       clickHandler?.destroy();
       viewerRef.current = null;
       entitiesRef.current.clear();
-      inertialReferencesRef.current = [];
       if (!viewer.isDestroyed()) viewer.destroy();
     };
   }, [sampleIntervalSeconds, satelliteIds]);
@@ -428,7 +413,6 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
 
   useEffect(() => {
     updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode);
-    for (const entity of inertialReferencesRef.current) entity.show = viewMode === "inertial";
   }, [hiddenIds, layers, viewMode]);
 
   useEffect(() => {
