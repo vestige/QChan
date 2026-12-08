@@ -23,6 +23,7 @@ export interface GlobeHandle {
   resetCamera: () => void;
   flyToSelected: () => void;
   flyToObserver: (location?: ObserverLocation) => void;
+  playOneDay: () => void;
 }
 
 interface GlobeProps {
@@ -41,6 +42,8 @@ interface GlobeProps {
   onTimeChange: (time: Date, playing: boolean, speed: number) => void;
   onPasses: (passes: SatellitePass[]) => void;
   onOrbitSamples: (samples: OrbitSample[]) => void;
+  selectedHighlightId: string | null;
+  initialSpeed: number;
 }
 
 interface SatelliteEntities {
@@ -93,23 +96,46 @@ function satellitePosition(entities: Entity[], time: JulianDate, result?: Cartes
   return activeEntity(entities, time)?.position?.getValue(time, result);
 }
 
-function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set<string>, layers: LayerState, viewMode: OrbitViewMode): void {
+function updateVisibility(groups: Map<string, SatelliteEntities>, hiddenIds: Set<string>, layers: LayerState, viewMode: OrbitViewMode, selectedId: string | null): void {
   for (const [id, group] of groups) {
     const visible = !hiddenIds.has(id);
+    const selected = id === selectedId;
     for (const entity of group.orbit) {
       if (entity.point) entity.point.show = new ConstantProperty(false);
       if (entity.label) entity.label.show = new ConstantProperty(false);
-      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "fixed");
+      if (entity.path) {
+        entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "fixed");
+        entity.path.width = new ConstantProperty(selected ? 3 : 1);
+      }
     }
     for (const entity of group.inertialOrbit) {
-      if (entity.point) entity.point.show = new ConstantProperty(visible && viewMode === "inertial");
-      if (entity.label) entity.label.show = new ConstantProperty(visible && viewMode === "inertial");
-      if (entity.path) entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "inertial");
+      if (entity.point) {
+        entity.point.show = new ConstantProperty(visible && viewMode === "inertial");
+        entity.point.pixelSize = new ConstantProperty(selected ? 11 : 5);
+      }
+      if (entity.label) {
+        entity.label.show = new ConstantProperty(visible && viewMode === "inertial");
+        entity.label.scale = new ConstantProperty(selected ? 1.15 : 0.72);
+      }
+      if (entity.path) {
+        entity.path.show = new ConstantProperty(visible && layers.orbits && viewMode === "inertial");
+        entity.path.width = new ConstantProperty(selected ? 3 : 1);
+      }
     }
     const showMapLayers = viewMode !== "observer";
-    for (const entity of group.groundTracks) entity.show = visible && layers.groundTracks && showMapLayers;
-    if (group.subpoint) group.subpoint.show = visible && layers.subpoints && showMapLayers;
-    if (group.connector) group.connector.show = visible && layers.connectors && showMapLayers;
+    for (const entity of group.groundTracks) {
+      entity.show = visible && layers.groundTracks && showMapLayers;
+      if (entity.polyline) entity.polyline.width = new ConstantProperty(selected ? 3 : 1);
+    }
+    if (group.subpoint) {
+      group.subpoint.show = visible && layers.subpoints && showMapLayers;
+      if (group.subpoint.point) group.subpoint.point.pixelSize = new ConstantProperty(selected ? 11 : 6);
+      if (group.subpoint.label) group.subpoint.label.scale = new ConstantProperty(selected ? 1.15 : 0.72);
+    }
+    if (group.connector) {
+      group.connector.show = visible && layers.connectors && showMapLayers;
+      if (group.connector.polyline) group.connector.polyline.width = new ConstantProperty(selected ? 2 : 0.7);
+    }
   }
 }
 
@@ -150,28 +176,29 @@ function buildInertialPosition(entity: Entity, sampleIntervalSeconds: number): S
 }
 
 export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
-  const { satelliteIds, selectedId, hiddenIds, layers, viewMode, sampleIntervalSeconds, imageryMode, observer } = props;
+  const { satelliteIds, selectedId, hiddenIds, layers, viewMode, sampleIntervalSeconds, imageryMode, observer, selectedHighlightId } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const entitiesRef = useRef(new Map<string, SatelliteEntities>());
   const selectedRef = useRef(selectedId);
   const viewModeRef = useRef(viewMode);
   const callbacksRef = useRef(props);
+  const oneDayStopRef = useRef<JulianDate | null>(null);
   const [entitiesVersion, setEntitiesVersion] = useState(0);
   selectedRef.current = selectedId;
   viewModeRef.current = viewMode;
   callbacksRef.current = props;
 
   useImperativeHandle(ref, () => ({
-    setPlaying(playing) { if (viewerRef.current) viewerRef.current.clock.shouldAnimate = playing; },
+    setPlaying(playing) { if (viewerRef.current) { oneDayStopRef.current = null; viewerRef.current.clock.shouldAnimate = playing; } },
     setSpeed(speed) { if (viewerRef.current) viewerRef.current.clock.multiplier = speed; },
     goToStart() {
       const viewer = viewerRef.current;
-      if (viewer) { viewer.clock.currentTime = JulianDate.clone(viewer.clock.startTime); viewer.clock.shouldAnimate = false; }
+      if (viewer) { oneDayStopRef.current = null; viewer.clock.currentTime = JulianDate.clone(viewer.clock.startTime); viewer.clock.shouldAnimate = false; }
     },
     goToNow() {
       const viewer = viewerRef.current;
-      if (viewer) { viewer.clock.currentTime = JulianDate.fromDate(new Date()); viewer.clock.shouldAnimate = false; }
+      if (viewer) { oneDayStopRef.current = null; viewer.clock.currentTime = JulianDate.fromDate(new Date()); viewer.clock.shouldAnimate = false; }
     },
     resetCamera() {
       const viewer = viewerRef.current;
@@ -199,6 +226,17 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
       } else {
         viewer.camera.flyTo({ destination: Cartesian3.fromDegrees(longitudeDeg, latitudeDeg, 150_000), duration: 1 });
       }
+    },
+    playOneDay() {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      viewer.clock.currentTime = JulianDate.clone(viewer.clock.startTime);
+      viewer.clock.multiplier = 3600;
+      viewer.clock.shouldAnimate = true;
+      const requestedStop = JulianDate.addSeconds(viewer.clock.startTime, 86_164.0905, new JulianDate());
+      oneDayStopRef.current = JulianDate.lessThan(requestedStop, viewer.clock.stopTime)
+        ? requestedStop
+        : JulianDate.clone(viewer.clock.stopTime);
     }
   }), []);
 
@@ -237,7 +275,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           viewer.clock.startTime = JulianDate.clone(source.clock.startTime);
           viewer.clock.stopTime = JulianDate.clone(source.clock.stopTime);
           viewer.clock.currentTime = JulianDate.clone(source.clock.currentTime);
-          viewer.clock.multiplier = source.clock.multiplier;
+          viewer.clock.multiplier = callbacksRef.current.initialSpeed;
           viewer.clock.clockRange = ClockRange.CLAMPED;
           viewer.timeline.zoomTo(source.clock.startTime, source.clock.stopTime);
         }
@@ -327,7 +365,7 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
           label: { text: "観測地点", fillColor: Color.WHITE, pixelOffset: new Cartesian2(12, -14) }
         });
         setEntitiesVersion((value) => value + 1);
-        updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers, callbacksRef.current.viewMode);
+        updateVisibility(groups, callbacksRef.current.hiddenIds, callbacksRef.current.layers, callbacksRef.current.viewMode, callbacksRef.current.selectedHighlightId);
 
         clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
         clickHandler.setInputAction((movement: { position: Cartesian2 }) => {
@@ -337,6 +375,11 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
         }, ScreenSpaceEventType.LEFT_CLICK);
 
         viewer.clock.onTick.addEventListener((clock) => {
+          if (oneDayStopRef.current && JulianDate.greaterThanOrEquals(clock.currentTime, oneDayStopRef.current)) {
+            clock.currentTime = JulianDate.clone(oneDayStopRef.current);
+            clock.shouldAnimate = false;
+            oneDayStopRef.current = null;
+          }
           const now = performance.now();
           if (now - lastUpdate < 200) return;
           lastUpdate = now;
@@ -412,8 +455,8 @@ export const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, r
   }, [selectedId, observer, sampleIntervalSeconds, entitiesVersion, props.onPasses, props.onOrbitSamples]);
 
   useEffect(() => {
-    updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode);
-  }, [hiddenIds, layers, viewMode]);
+    updateVisibility(entitiesRef.current, hiddenIds, layers, viewMode, selectedHighlightId);
+  }, [hiddenIds, layers, viewMode, selectedHighlightId]);
 
   useEffect(() => {
     const viewer = viewerRef.current;

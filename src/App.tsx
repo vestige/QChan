@@ -11,7 +11,7 @@ import { TimeControls } from "./components/TimeControls";
 import { loadMetadata } from "./lib/data";
 import { isWithinRange, type TimeZoneMode } from "./lib/time";
 import type { QzssMetadata } from "./types/data";
-import type { SatelliteSnapshot } from "./types/satellite";
+import { satelliteInfo, type SatelliteSnapshot } from "./types/satellite";
 import type { OrbitSample, SatellitePass } from "./lib/passes";
 import "./App.css";
 
@@ -35,7 +35,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<OrbitViewMode>("fixed");
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
   const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState(60);
+  const [speed, setSpeed] = useState(3600);
   const [timeZone, setTimeZone] = useState<TimeZoneMode>("UTC");
   const [imageryMode, setImageryMode] = useState<ImageryMode>("detailed");
   const [observer, setObserver] = useState<ObserverLocation>({ latitudeDeg: 35.6812, longitudeDeg: 139.7671 });
@@ -84,6 +84,14 @@ export default function App() {
   };
   const changeSpeed = (value: number) => { setSpeed(value); globeRef.current?.setSpeed(value); };
   const inRange = Boolean(currentTime && metadata && isWithinRange(currentTime, metadata.startTime, metadata.endTime));
+  const selectedOrbit = selectedId ? satelliteInfo(selectedId).orbit : "不明";
+  const modeExplanation = viewMode === "fixed"
+    ? selectedOrbit === "GEO"
+      ? "地球と一緒に回る視点。GEOは赤道上のほぼ同じ場所に留まります。"
+      : "地球と一緒に回る視点。QZOの直下点は約1日で8の字を描きます。"
+    : viewMode === "observer"
+      ? "観測地点から見上げた空です。中心が真上、外周が地平線です。"
+      : "地球の自転から離れた視点。8の字ではなく、宇宙空間の1周軌道を見ます。";
 
   return (
     <main className="app-shell">
@@ -107,7 +115,7 @@ export default function App() {
           </div>
           <div className="control-tab-content" role="tabpanel">
             {controlTab === "satellites" && <SatelliteList ids={metadata?.satelliteIds ?? EMPTY_IDS} selectedId={selectedId} hiddenIds={hiddenIds} onSelect={setSelectedId} onToggle={toggleSatellite} onSetAllVisible={setAllVisible} />}
-            {controlTab === "display" && <LayerControls value={layers} viewMode={viewMode} imageryMode={imageryMode} onChange={setLayers} onViewModeChange={changeViewMode} onImageryModeChange={setImageryMode} />}
+            {controlTab === "display" && <LayerControls value={layers} imageryMode={imageryMode} onChange={setLayers} onImageryModeChange={setImageryMode} />}
             {controlTab === "observer" && <ObserverPanel value={observer} satelliteId={selectedId} passes={passes} isDemo={Boolean(metadata?.isDemo)} timeZone={timeZone} onChange={setObserver} onShowLocation={(location) => globeRef.current?.flyToObserver(location)} />}
           </div>
         </aside>
@@ -130,8 +138,18 @@ export default function App() {
             onTimeChange={handleTimeChange}
             onPasses={setPasses}
             onOrbitSamples={setOrbitSamples}
+            selectedHighlightId={selectedId}
+            initialSpeed={speed}
           />
           {viewMode === "observer" && <SkyPlot satelliteId={selectedId} samples={orbitSamples} snapshot={snapshot} observer={observer} />}
+          <div className="learning-mode">
+            <div className="learning-mode-buttons" aria-label="みちびきの見方">
+              <button type="button" className={viewMode === "fixed" ? "active" : ""} aria-pressed={viewMode === "fixed"} onClick={() => changeViewMode("fixed")}><strong>地図で見る</strong><span>{selectedOrbit === "GEO" ? "静止点" : "8の字"}</span></button>
+              <button type="button" className={viewMode === "observer" ? "active" : ""} aria-pressed={viewMode === "observer"} onClick={() => changeViewMode("observer")}><strong>地上から見る</strong><span>方位・仰角</span></button>
+              <button type="button" className={viewMode === "inertial" ? "active" : ""} aria-pressed={viewMode === "inertial"} onClick={() => changeViewMode("inertial")}><strong>宇宙で見る</strong><span>1周軌道</span></button>
+            </div>
+            <p>{modeExplanation}</p>
+          </div>
           {viewMode !== "observer" && <button type="button" className="view-reset" onClick={() => globeRef.current?.resetCamera()}>
             {viewMode === "fixed" ? "2D表示をリセット" : "3D表示をリセット"}
           </button>}
@@ -160,6 +178,7 @@ export default function App() {
           currentTime={currentTime} playing={playing} speed={speed} timeZone={timeZone} inRange={inRange}
           onPlayToggle={togglePlaying} onSpeedChange={changeSpeed}
           onGoStart={() => globeRef.current?.goToStart()} onGoNow={() => globeRef.current?.goToNow()}
+          onPlayOneDay={() => { setPlaying(true); setSpeed(3600); globeRef.current?.playOneDay(); }}
           onTimeZoneChange={setTimeZone}
         />
       </section>

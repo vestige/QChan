@@ -81,7 +81,7 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .coordinate-badge {
   position: absolute;
   z-index: 2;
-  top: 14px;
+  top: 112px;
   left: 14px;
   padding: 7px 10px;
   color: #8adcf4;
@@ -91,8 +91,19 @@ h1 span { color: #7f91a7; font-weight: 350; }
   letter-spacing: 0.11em;
 }
 
-.view-reset { position: absolute; z-index: 2; top: 14px; right: 14px; padding: 9px 12px; color: #d7f6ff; border: 1px solid #29465e; background: rgba(5, 18, 31, 0.92); cursor: pointer; font-size: 0.78rem; }
+.view-reset { position: absolute; z-index: 2; top: 112px; right: 14px; padding: 9px 12px; color: #d7f6ff; border: 1px solid #29465e; background: rgba(5, 18, 31, 0.92); cursor: pointer; font-size: 0.78rem; }
 .view-reset:hover { border-color: #4a8bad; background: #10324a; }
+
+.learning-mode { position: absolute; z-index: 3; top: 14px; left: 50%; width: min(650px, calc(100% - 28px)); transform: translateX(-50%); padding: 7px; border: 1px solid rgba(52, 113, 140, 0.72); background: rgba(3, 15, 28, 0.92); box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28); }
+.learning-mode-buttons { display: grid; grid-template-columns: repeat(3, 1fr); }
+.learning-mode-buttons button { min-width: 0; padding: 7px 8px; color: #8fa7ba; border: 0; border-right: 1px solid #29445d; background: transparent; cursor: pointer; }
+.learning-mode-buttons button:last-child { border-right: 0; }
+.learning-mode-buttons button strong, .learning-mode-buttons button span { display: block; }
+.learning-mode-buttons button strong { color: #c8d9e8; font-size: 0.8rem; }
+.learning-mode-buttons button span { margin-top: 2px; font-size: 0.68rem; }
+.learning-mode-buttons button.active { background: #103b51; }
+.learning-mode-buttons button.active strong { color: #e2f8ff; }
+.learning-mode p { margin: 6px 4px 0; color: #a7bacb; font-size: 0.72rem; line-height: 1.4; text-align: center; }
 
 .error-card {
   position: absolute;
@@ -177,6 +188,7 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .control-tabs button.active { color: #d7f6ff; border-color: #34718c; background: #103b51; }
 .control-tab-content { min-height: 0; overflow: hidden; }
 .control-tab-content .view-controls, .control-tab-content .observer-panel { margin-top: 0; padding-top: 0; border-top: 0; }
+.control-tab-content .imagery-controls { margin-top: 0; padding-top: 0; border-top: 0; }
 
 .detail-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: -8px 0 22px; }
 .detail-tabs button { padding: 10px 8px; color: #91a7bb; border: 1px solid #29445d; background: #091725; cursor: pointer; font-size: 0.8rem; }
@@ -223,7 +235,7 @@ h1 span { color: #7f91a7; font-weight: 350; }
 .pass-list strong { color: #e0effc; font: 700 0.73rem/1.4 ui-monospace, monospace; }
 .pass-list span { color: #66d1ef; white-space: nowrap; }
 
-.sky-plot { position: absolute; z-index: 1; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 28px 32px 20px; color: #dcecff; background: radial-gradient(circle at 50% 48%, #102b43 0, #071523 54%, #030a12 100%); }
+.sky-plot { position: absolute; z-index: 1; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 118px 32px 20px; color: #dcecff; background: radial-gradient(circle at 50% 48%, #102b43 0, #071523 54%, #030a12 100%); }
 .sky-plot-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .sky-plot-heading h2 { margin: 0; font-size: 1.12rem; }
 .sky-reading { display: grid; justify-items: end; color: #f5b94c; }

@@ -10,6 +10,7 @@ interface TimeControlsProps {
   onSpeedChange: (speed: number) => void;
   onGoStart: () => void;
   onGoNow: () => void;
+  onPlayOneDay: () => void;
   onTimeZoneChange: (mode: TimeZoneMode) => void;
 }
 
@@ -20,6 +21,7 @@ export function TimeControls(props: TimeControlsProps) {
         <button type="button" className="transport-main" onClick={props.onPlayToggle}>{props.playing ? "一時停止" : "再生"}</button>
         <button type="button" onClick={props.onGoStart}>開始時刻</button>
         <button type="button" onClick={props.onGoNow}>現在時刻</button>
+        <button type="button" onClick={props.onPlayOneDay}>1日を再生</button>
       </div>
       <div className="simulation-time">
         <span>SIMULATION TIME · {props.timeZone}</span>
